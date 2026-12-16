@@ -1,27 +1,46 @@
 import { Ionicons } from '@expo/vector-icons';
-import React, { useMemo, useState } from 'react';
+import * as Haptics from 'expo-haptics';
+import React, { useCallback, useMemo, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { EpisodeRow } from '@/components/player/EpisodeRow';
+import { useToast } from '@/components/ToastProvider';
 import { Screen } from '@/components/ui/Screen';
 import { EmptyState, LoadingState } from '@/components/ui/StateViews';
+import { deleteDownload } from '@/features/downloads/downloadsStore';
+import { useDownloads } from '@/features/downloads/useDownloads';
 import { useFavorites } from '@/features/favorites/useFavorites';
 import { useHistory } from '@/features/history/useHistory';
 import { useUserId } from '@/features/user/useUserId';
-import { formatRelativeTime } from '@/lib/format';
+import { formatBytes, formatRelativeTime } from '@/lib/format';
 import { toPlayerTrack, type EpisodeLike, type ShowLike } from '@/lib/playerTrack';
+import type { IconName } from '@/lib/categories';
 
-type LibrarySection = 'favorites' | 'history';
+type LibrarySection = 'favorites' | 'downloads' | 'history';
 
-const SECTION_META: { key: LibrarySection; label: string; icon: 'heart-outline' | 'time-outline' }[] = [
+const SECTION_META: { key: LibrarySection; label: string; icon: IconName }[] = [
   { key: 'favorites', label: 'Улюблені', icon: 'heart-outline' },
+  { key: 'downloads', label: 'Завантажені', icon: 'cloud-download-outline' },
   { key: 'history', label: 'Історія', icon: 'time-outline' },
 ];
 
 export default function LibraryScreen() {
   const [section, setSection] = useState<LibrarySection>('favorites');
+  const { showToast } = useToast();
   const userId = useUserId();
   const { items: favorites, isLoading: favoritesLoading } = useFavorites(userId);
   const { entries: historyEntries, isLoading: historyLoading } = useHistory();
+  const { records: downloads, isLoading: downloadsLoading } = useDownloads();
+
+  const handleDeleteDownload = useCallback(
+    (episodeId: string) => {
+      deleteDownload(episodeId);
+      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(
+        () => undefined,
+      );
+      showToast('Завантаження видалено');
+    },
+    [showToast],
+  );
 
   const favoriteRows = useMemo(
     () =>
@@ -66,13 +85,51 @@ export default function LibraryScreen() {
     [historyEntries],
   );
 
-  const isLoading = section === 'favorites' ? favoritesLoading : historyLoading;
+  const downloadRows = useMemo(
+    () =>
+      downloads.map((record) => {
+        const track = record.track;
+        const episode: EpisodeLike = {
+          _id: track.episodeId,
+          showId: track.showId,
+          title: track.title,
+          audioUrl: track.audioUrl,
+          durationSeconds: track.durationSeconds,
+          publishedAt: record.downloadedAt,
+          description: track.description,
+        };
+        const show: ShowLike = {
+          _id: track.showId,
+          title: track.showTitle,
+          author: track.author,
+          coverUrl: track.coverUrl,
+          description: '',
+          category: '',
+        };
+        return {
+          episode,
+          show,
+          subtitle: `${track.showTitle} · ${formatBytes(record.sizeBytes)} · офлайн`,
+          track,
+        };
+      }),
+    [downloads],
+  );
+
+  const isLoading =
+    section === 'favorites'
+      ? favoritesLoading
+      : section === 'downloads'
+        ? downloadsLoading
+        : historyLoading;
 
   return (
     <Screen>
       <View className="px-5 pt-3">
         <Text className="text-3xl font-bold text-ink">Бібліотека</Text>
-        <Text className="mt-1 text-sm text-muted">Улюблені випуски та історія прослуховування</Text>
+        <Text className="mt-1 text-sm text-muted">
+          Улюблені, завантажені випуски та історія прослуховування
+        </Text>
 
         <View className="mt-4 flex-row rounded-2xl border border-line bg-surface p-1">
           {SECTION_META.map((item) => {
@@ -124,6 +181,37 @@ export default function LibraryScreen() {
                     episode={row.episode}
                     show={row.show}
                     upcoming={row.upcoming}
+                  />
+                ))}
+              </View>
+            )
+          ) : section === 'downloads' ? (
+            downloadRows.length === 0 ? (
+              <EmptyState
+                icon="cloud-download-outline"
+                title="Завантажених випусків немає"
+                message="Відкрийте плеєр випуску та натисніть «Завантажити для офлайну»."
+              />
+            ) : (
+              <View className="gap-3">
+                {downloadRows.map((row, index) => (
+                  <EpisodeRow
+                    key={row.episode._id}
+                    episode={row.episode}
+                    show={row.show}
+                    subtitleOverride={row.subtitle}
+                    upcoming={downloadRows.slice(index + 1).map((next) => next.track)}
+                    trailing={
+                      <Pressable
+                        onPress={() => handleDeleteDownload(row.episode._id)}
+                        hitSlop={8}
+                        accessibilityRole="button"
+                        accessibilityLabel="Видалити завантаження"
+                        className="items-center justify-center p-1 active:opacity-70"
+                      >
+                        <Ionicons name="trash-outline" size={20} color="#F87171" />
+                      </Pressable>
+                    }
                   />
                 ))}
               </View>

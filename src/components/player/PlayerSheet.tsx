@@ -137,8 +137,7 @@ export function PlayerSheet() {
     >
       <Animated.View
         pointerEvents="none"
-        style={[StyleSheet.absoluteFill, backgroundStyle]}
-        className="bg-bg"
+        style={[StyleSheet.absoluteFill, { backgroundColor: '#0B0B12' }, backgroundStyle]}
       />
 
       <Animated.View
@@ -194,7 +193,10 @@ export function PlayerSheet() {
         <FullPlayerContent onCollapse={snapClose} />
       </Animated.View>
 
-      <Animated.View pointerEvents="none" style={artworkStyle} className="overflow-hidden">
+      <Animated.View
+        pointerEvents="none"
+        style={[artworkStyle, { overflow: 'hidden' }]}
+      >
         <VinylArtwork
           coverUrl={current.coverUrl}
           size={ARTWORK_SIZE}

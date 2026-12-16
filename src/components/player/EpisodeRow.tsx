@@ -28,11 +28,13 @@ export function EpisodeRow({
   show,
   upcoming,
   subtitleOverride,
+  trailing,
 }: {
   episode: EpisodeLike;
   show: ShowLike;
   upcoming?: PlayerTrack[];
   subtitleOverride?: string;
+  trailing?: React.ReactNode;
 }) {
   const { current, isPlaying, playTrack, playNext, togglePlayback } = usePlayer();
   const { showToast } = useToast();
@@ -100,17 +102,36 @@ export function EpisodeRow({
     <View className="overflow-hidden rounded-3xl">
       <Animated.View
         pointerEvents="none"
-        style={[StyleSheet.absoluteFill, actionStyle]}
-        className="flex-row items-center bg-accent px-4"
+        style={[
+          StyleSheet.absoluteFill,
+          {
+            flexDirection: 'row',
+            alignItems: 'center',
+            backgroundColor: '#8B5CF6',
+            paddingHorizontal: 16,
+          },
+          actionStyle,
+        ]}
       >
-        <Animated.View style={iconStyle} className="flex-row items-center">
+        <Animated.View style={[iconStyle, { flexDirection: 'row', alignItems: 'center' }]}>
           <Ionicons name="list" size={22} color="#FFFFFF" />
           <Text className="ml-2 text-sm font-semibold text-white">Далі в черзі</Text>
         </Animated.View>
       </Animated.View>
 
       <GestureDetector gesture={pan}>
-        <Animated.View style={rowStyle} className="flex-row items-center bg-surface px-3 py-3">
+        <Animated.View
+          style={[
+            rowStyle,
+            {
+              flexDirection: 'row',
+              alignItems: 'center',
+              backgroundColor: '#15151F',
+              paddingHorizontal: 12,
+              paddingVertical: 12,
+            },
+          ]}
+        >
           <Pressable
             onPress={handlePlay}
             className="flex-1 flex-row items-center active:opacity-80"
@@ -165,6 +186,7 @@ export function EpisodeRow({
           <View className="ml-1">
             <FavoriteButton episodeId={episode._id} />
           </View>
+          {trailing ? <View className="ml-1">{trailing}</View> : null}
         </Animated.View>
       </GestureDetector>
     </View>

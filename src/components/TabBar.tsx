@@ -46,14 +46,21 @@ export function SoundWaveTabBar({ state, navigateToTab }: BottomTabBarProps) {
           bottom: 0,
           height: totalHeight,
           paddingBottom: insets.bottom,
+          borderTopWidth: 1,
+          borderColor: '#2A2A3C',
+          backgroundColor: '#15151F',
         },
         animatedStyle,
       ]}
-      className="border-t border-line bg-surface"
     >
       <Animated.View
-        style={{ height: TAB_BAR_CONTENT_HEIGHT }}
-        className="flex-row items-center justify-around px-4"
+        style={{
+          height: TAB_BAR_CONTENT_HEIGHT,
+          flexDirection: 'row',
+          alignItems: 'center',
+          justifyContent: 'space-around',
+          paddingHorizontal: 16,
+        }}
       >
         {state.routes.map((route, index) => {
           const isFocused = state.index === index;

@@ -32,3 +32,71 @@
 - `npx expo-doctor` — 20/20 checks passed.
 - `npx expo export --platform ios` — успешно, Metro собрал iOS-бандл (1660 modules) с NativeWind 4.2.7 на SDK 58 / RN 0.88.2. Это фактически подтверждает работоспособность связки NativeWind 4.2.7 + SDK 58 на уровне сборки.
 - Коммит этапа: `feat: configure Expo SDK 58 with Expo Router, NativeWind and strict TypeScript`.
+
+## 16.12.2026 — Convex-бэкенд и MVP-функционал
+
+### Бэкенд Convex
+- `convex/schema.ts` — точно по спецификации: `shows`, `episodes`, `userFavorites` (+ индексы `by_show`, `by_user`, `by_user_episode`; поля таблиц не изменены).
+- `convex/shows.ts`: `list`, `home` (рекомендации/трендовые/новинки), `get` (шоу + эпизоды), `search` (по автору, категории/жанру, названию и описанию шоу/выпуска).
+- `convex/favorites.ts`: `list`, `isFavorite`, `toggle` (CRUD избранного для анонимного `userId` устройства).
+- `convex/seed.ts`: 8 шоу (по 2 в категориях IT, Бізнес, Наука, Розваги) и 24 эпизода; аудио-URL (SoundHelix, SampleLib, ExoPlayer test media) и обложки Unsplash проверены HEAD-запросами (HTTP 200); длительности SoundHelix измерены по MP3-заголовкам (CBR 192 kbps).
+- `convex dev --once` в агентном анонимном режиме (`CONVEX_AGENT_MODE=anonymous`, `CONVEX_TMPDIR` внутри проекта — иначе предупреждение о разных ФС): локальный деплой на `http://127.0.0.1:3210`, код сгенерирован в `convex/_generated`, `npx convex run seed:seed` → `{"insertedEpisodes":24,"insertedShows":8}`.
+- **Проблема:** `npx convex dev` зависал в интерактивном режиме; решение — `CONVEX_AGENT_MODE=anonymous`, stdin из `NUL`, `--once --typecheck disable --tail-logs disable`.
+- **Проблема:** Convex CLI создаёт `AGENTS.md`/`CLAUDE.md` в корне — удаляю после каждого запуска, в репозиторий не коммичу.
+- **Convex на iPhone:** локальный деплой доступен только с ноутбука (`127.0.0.1`), для iPhone нужен облачный деплой и вход пользователя в аккаунт Convex (`npx convex login`) — запросим у пользователя перед проверкой на устройстве.
+
+### MVP-приложение
+- `PlayerProvider` (`expo-audio`: `useAudioPlayer`, `useAudioPlayerStatus`, `setAudioModeAsync` с `playsInSilentMode`, `shouldPlayInBackground`, `interruptionMode: 'doNotMix'`; lock-screen metadata; `replace` + `play`; авто-переход по `didJustFinish`; очистка lock screen при размонтировании; `updateInterval: 250`).
+- Чистая логика: `queueReducer` (START/PLAY_NEXT/ADVANCE/GO_BACK/REMOVE/CLEAR, история до 20, дедупликация) и `playbackMath` (seek ±15 c с границами, прогресс, `isAtEnd`) — покрыты тестами.
+- `PlayerSheet` в `(tabs)/_layout.tsx` (глобальный розсувний BottomSheet — альтернатива `player-modal.tsx`, прямо разрешённая спецификацией; отдельный маршрут не создавался): Pan-жест, интерполяция `translateY`, обложка 44→280 px (масштаб + позиция), скругление углов, прозрачность контролов, скрытие таббара (`translateY` вниз), `withSpring`-закрепление.
+- Обложка-винил: `VinylArtwork` — `withRepeat(withTiming(start + 360, { duration: 8000, easing: Easing.linear }), -1)`, пауза через `cancelAnimation` на текущем угле, продолжение с того же угла (визуально бесшовно, т.к. угол по модулю 360).
+- Эквалайзер: 4 полоски, `withRepeat(withTiming(...), -1, true)` + случайная амплитуда через `withTiming`, `scaleY`; показывается у активного трека в списке.
+- Swipe-to-Queue: `Gesture.Pan` по строке (влево — нет, вправо), иконка списка выплывает через `interpolate`, при отпускании `withSpring(0)`, эпизод добавляется `PLAY_NEXT`, Haptics + Toast.
+- `ProgressSlider`: собственный слайдер на `Gesture.Pan`, Haptics (selection при старте/тиках, impact при отпускании), обновление позиции через shared values.
+- Экраны: Главная (категории, рекомендации, трендовые, новинки), Поиск (debounce 300 мс, фильтр по категории, пустые состояния), Библиотека (избранное Convex + история AsyncStorage), Шоу (`show/[id]`, «Слухати все»), `not-found`. Все строки UI — на украинском.
+- `userId`: анонимный UUID (expo-crypto) в AsyncStorage; Auth в спецификации отсутствует, поэтому авторизация не добавлялась.
+- Состояния загрузки/ошибок/пустоты: `LoadingState`, `EmptyState`, `AppErrorBoundary`, баннер отсутствия соединения Convex, баннер ошибки воспроизведения, экран настройки Convex при отсутствии `EXPO_PUBLIC_CONVEX_URL`.
+
+### Проверки этапа
+- `npx jest --ci`: 3 suites, 28 tests passed (queue, playbackMath, format).
+- `npx tsc --noEmit`: 0 ошибок (пришлось добавить `/// <reference types="jest" />` в тесты — `expo/tsconfig.base` не подключает jest глобально).
+- `npx expo-doctor`: 20/20 checks passed (исправлен конфликт скрипта `convex` → переименован в `backend`).
+- `npx expo export --platform ios`: успешно, Hermes-бандл 4.9 MB.
+- **Проблемы:** в Expo Router 58 больше нет прямого `@react-navigation/bottom-tabs`; типы `BottomTabBarProps` берутся из `expo-router/js-tabs`, у кастомного таббара новый API (`navigateToTab` вместо `navigation`). `Tabs` импортируется из `expo-router/js-tabs` (корневой импорт помечен deprecated).
+- **Ограничение:** визуальное поведение (звук, жесты, анимации, навигация) проверено только статически/сборкой; проверка на iPhone ожидается (см. `REQUIREMENTS.md`, статусы `IPHONE`). Локальный Convex-деплой недоступен с телефона.
+
+## 16.12.2026 — Бонусы и облачный Convex
+
+### Convex cloud (для iPhone)
+- Обнаружено, что пользователь уже авторизован в Convex CLI (`npx convex account login status`: команда `ewgenix1439`).
+- Создан облачный dev-деплой: `npx convex dev --once --configure new --team ewgenix1439 --project soundwave --dev-deployment cloud`.
+  - Deployment: `ewgenix1439:soundwave-5090a:dev/ewgenix1439`, URL `https://robust-schnauzer-214.eu-west-1.convex.cloud`.
+  - `.env.local` обновлён (облачный URL), импортирован сид: `npx convex run seed:seed` → 8 шоу, 24 эпизода.
+- `.env.local` в `.gitignore` (секреты не коммитятся); в репозитории только `.env.example`.
+
+### Бонус B1 — офлайн-загрузка
+- `src/features/downloads/downloadsStore.ts`: `File.downloadFileAsync` в `Paths.document/soundwave-downloads`, прогресс через `onProgress`, метаданные в AsyncStorage, `getLocalDownloadUri` для плеера, `deleteDownload` с удалением файла.
+- `PlayerContext` при смене трека выбирает локальный файл, если он загружен (`localUri ?? audioUrl`).
+- `DownloadButton` в полноэкранном плеере (прогресс в процентах, статус «Офлайн», удаление), раздел «Завантажені» в «Бібліотеці» (размер файла, удаление).
+- Совместимость с Expo Go: по официальной документации `expo-file-system` помечен «Included in Expo Go»; собственных нативных модулей не добавлено, из Expo Go выходить не нужно.
+
+### Бонус B2 — караоке по таймкодам
+- `src/data/episodeExtras.ts`: таймкод-тези (start/end) для 8 эпизодов (по одному из каждого шоу). Для остальных эпизодов кнопка караоке не показывается (честно: текстов для них нет).
+- `KaraokeLyrics`: активная строка подсвечивается (`interpolateColor` + `withTiming`, лёгкий scale), показывает прогресс внутри строки, автопрокрутка к активной строке, тап по строке = seek на `start`.
+- **Ограничение:** тексты — демонстрационные тезисы, привязанные к таймлайну эпизода; это не распознанная речь аудиодорожки (аудио — инструментальные треки SoundHelix/SampleLib).
+
+### Бонус B3 — градиент по доминантному цвету обложки
+- `colorUtils.ts` (чистые функции: rgb/hex, adjustHex, luminance, `dominantHexFromPixels` с весами по насыщенности и пропуском прозрачных/почти чёрных/белых пикселей) — покрыто юнит-тестами.
+- `dominantColor.ts`: скачивание обложки в кэш, `ImageManipulator.manipulate(...).resize(24×24).renderAsync().saveAsync(PNG)`, чтение PNG через `File.bytes()`, декодирование `fast-png`, кэш цветов в AsyncStorage, нормализация слишком тёмных/светлых цветов, фолбек по категории шоу.
+- `GradientBackground`: `LinearGradient` + плавный кроссфейд старого и нового градиента через `withTiming` (650 мс).
+- Все используемые модули (`expo-image-manipulator`, `expo-file-system`) входят в Expo Go; `fast-png` + `fflate` — чистый JS.
+
+### Найденная и исправленная проблема
+- **NativeWind v4 не обрабатывает `className` на `Animated.View` из Reanimated** (в интеропе зарегистрированы только базовые RN-компоненты). Перевёл все стили `Animated.View` (фон/overflow обложки, строка и swipe-слой эпизода, таббар, отступы контента плеера) на `style`, иначе на устройстве пропали бы фон, layout и скругления.
+
+### Проверки этапа
+- `npx tsc --noEmit` — 0 ошибок.
+- `npx jest --ci` — 4 suites, 34 tests passed (+ colorUtils).
+- `npx expo-doctor` — 20/20 checks passed.
+- `npx expo export --platform ios` — успешно (Hermes 5.1 MB).
+- Коммит бонусов: `feat: add offline downloads, karaoke timecodes and dominant color gradient`.

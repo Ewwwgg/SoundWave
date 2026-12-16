@@ -8,6 +8,7 @@ import React, {
   useReducer,
   useRef,
 } from 'react';
+import { getLocalDownloadUri, loadDownloads } from '@/features/downloads/downloadsStore';
 import { addHistoryEntry } from '@/features/history/historyStore';
 import { clampSeek, clampToDuration, isAtEnd, progressOf } from './playbackMath';
 import { hasNextTrack, hasPreviousTrack, initialQueueState, queueReducer } from './queue';
@@ -49,6 +50,7 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     let cancelled = false;
+    void loadDownloads();
     void setAudioModeAsync({
       playsInSilentMode: true,
       shouldPlayInBackground: true,
@@ -89,7 +91,8 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
     loadedTrackIdRef.current = track.episodeId;
     finishHandledRef.current = true;
     wantPlayingRef.current = true;
-    player.replace({ uri: track.audioUrl });
+    const localUri = getLocalDownloadUri(track.episodeId);
+    player.replace({ uri: localUri ?? track.audioUrl });
     player.play();
     try {
       player.setActiveForLockScreen(true, {

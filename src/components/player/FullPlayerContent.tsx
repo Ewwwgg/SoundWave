@@ -1,7 +1,7 @@
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { Image } from 'expo-image';
-import React, { useCallback, useMemo } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   Pressable,
@@ -20,11 +20,16 @@ import Animated, {
   withSpring,
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { DownloadButton } from '@/components/player/DownloadButton';
 import { FavoriteButton } from '@/components/player/FavoriteButton';
+import { GradientBackground } from '@/components/player/GradientBackground';
+import { KaraokeLyrics } from '@/components/player/KaraokeLyrics';
 import { ProgressSlider } from '@/components/player/ProgressSlider';
+import { useDominantColor } from '@/features/color/useDominantColor';
 import { usePlayer } from '@/features/player/PlayerContext';
 import { computeCollapsedTop, usePlayerUI } from '@/features/player/PlayerUIContext';
 import { SEEK_STEP_SECONDS } from '@/features/player/playbackMath';
+import { getEpisodeExtras, getFallbackAccentForShow } from '@/data/episodeExtras';
 
 function seekTick(): void {
   void Haptics.selectionAsync().catch(() => undefined);
@@ -54,6 +59,16 @@ export function FullPlayerContent({ onCollapse }: { onCollapse: () => void }) {
   const insets = useSafeAreaInsets();
   const collapsedTop = computeCollapsedTop(windowHeight, insets.bottom);
   const startProgress = useSharedValue(0);
+
+  const extras = current ? getEpisodeExtras(current.title) : undefined;
+  const fallbackAccent = current ? getFallbackAccentForShow(current.showTitle) : '#5B5BEB';
+  const dominantColor = useDominantColor(current?.coverUrl, fallbackAccent);
+  const [karaokeOpen, setKaraokeOpen] = useState(false);
+  const currentEpisodeId = current?.episodeId;
+
+  useEffect(() => {
+    setKaraokeOpen(false);
+  }, [currentEpisodeId]);
 
   const downPan = useMemo(
     () =>
@@ -119,6 +134,7 @@ export function FullPlayerContent({ onCollapse }: { onCollapse: () => void }) {
 
   return (
     <View className="flex-1" style={{ paddingTop: insets.top }}>
+      <GradientBackground color={dominantColor} />
       <GestureDetector gesture={downPan}>
         <View className="px-5 pb-2">
           <View className="mb-3 h-1.5 w-12 self-center rounded-full bg-white/25" />
@@ -147,7 +163,7 @@ export function FullPlayerContent({ onCollapse }: { onCollapse: () => void }) {
       >
         <View style={{ height: 306 }} />
 
-        <Animated.View style={progressBarStyle} className="px-5">
+        <Animated.View style={[progressBarStyle, { paddingHorizontal: 20 }]}>
           <View className="flex-row items-center justify-between">
             <View className="flex-1 pr-3">
               <Text numberOfLines={2} className="text-xl font-bold text-ink">
@@ -158,6 +174,9 @@ export function FullPlayerContent({ onCollapse }: { onCollapse: () => void }) {
               </Text>
             </View>
             <FavoriteButton episodeId={current.episodeId} size={26} />
+            <View className="ml-2">
+              <DownloadButton track={current} />
+            </View>
           </View>
 
           {!isLoaded ? (
@@ -248,6 +267,34 @@ export function FullPlayerContent({ onCollapse }: { onCollapse: () => void }) {
               <Ionicons name="play-skip-forward" size={26} color="#F5F3FF" />
             </Pressable>
           </View>
+
+          {extras?.karaoke?.length ? (
+            <View className="mt-7">
+              <Pressable
+                onPress={() => setKaraokeOpen((open) => !open)}
+                accessibilityRole="button"
+                accessibilityLabel={karaokeOpen ? 'Згорнути караоке' : 'Відкрити караоке'}
+                className="flex-row items-center justify-between rounded-2xl bg-white/10 px-4 py-3 active:opacity-80"
+              >
+                <View className="flex-row items-center">
+                  <Ionicons name="mic-outline" size={18} color="#C4B5FD" />
+                  <Text className="ml-2 text-sm font-semibold text-ink">Караоке-тези</Text>
+                </View>
+                <Ionicons
+                  name={karaokeOpen ? 'chevron-up' : 'chevron-down'}
+                  size={18}
+                  color="#C4B5FD"
+                />
+              </Pressable>
+              {karaokeOpen ? (
+                <KaraokeLyrics
+                  lines={extras.karaoke}
+                  currentTime={currentTime}
+                  onSeek={seekTo}
+                />
+              ) : null}
+            </View>
+          ) : null}
 
           <View className="mt-8">
             <Text className="mb-3 text-sm font-semibold text-white/80">
