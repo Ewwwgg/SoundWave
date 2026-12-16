@@ -39,7 +39,6 @@ const styles = StyleSheet.create({
     position: 'absolute',
     width: ARTWORK_SIZE,
     height: ARTWORK_SIZE,
-    overflow: 'hidden',
   },
 });
 
@@ -139,7 +138,6 @@ export function PlayerSheet() {
         ),
       },
     ],
-    borderRadius: interpolate(sheetProgress.value, [0, 1], [56, 32], Extrapolation.CLAMP),
   }));
 
   if (!current) {
