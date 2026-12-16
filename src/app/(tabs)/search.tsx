@@ -3,19 +3,30 @@ import { api } from '@convex/_generated/api';
 import { useQuery } from 'convex/react';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, Text, TextInput, View, useWindowDimensions } from 'react-native';
 import { EpisodeRow } from '@/components/player/EpisodeRow';
 import { ShowCard } from '@/components/ShowCard';
 import { Screen } from '@/components/ui/Screen';
 import { EmptyState, LoadingState } from '@/components/ui/StateViews';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 import { CATEGORIES, type Category } from '@/lib/categories';
+import { computeGridItemWidth } from '@/lib/grid';
 import { toPlayerTrack } from '@/lib/playerTrack';
 import { useTheme } from '@/theme/ThemeProvider';
+
+const SEARCH_HORIZONTAL_PADDING = 20;
+const SHOW_GRID_COLUMNS = 2;
+const SHOW_GRID_GAP = 16;
 
 export default function SearchScreen() {
   const router = useRouter();
   const { colors } = useTheme();
+  const { width: windowWidth } = useWindowDimensions();
+  const showCardWidth = computeGridItemWidth(
+    windowWidth - SEARCH_HORIZONTAL_PADDING * 2,
+    SHOW_GRID_COLUMNS,
+    SHOW_GRID_GAP,
+  );
   const params = useLocalSearchParams<{ category?: string }>();
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState<Category | null>(null);
@@ -164,15 +175,20 @@ export default function SearchScreen() {
             />
           </View>
         ) : (
-          <View className="mt-5 px-5">
+          <View className="mt-5" style={{ paddingHorizontal: SEARCH_HORIZONTAL_PADDING }}>
             {shows.length > 0 ? (
               <View className="mb-6">
                 <Text className="mb-3 text-lg font-bold text-ink">
                   {hasQuery ? 'Подкасти' : category ? `Подкасти · ${category}` : 'Усі подкасти'}
                 </Text>
-                <View className="flex-row flex-wrap gap-4">
+                <View className="flex-row flex-wrap" style={{ gap: SHOW_GRID_GAP }}>
                   {shows.map((show) => (
-                    <ShowCard key={show._id} show={show} onPress={() => openShow(show._id)} />
+                    <ShowCard
+                      key={show._id}
+                      show={show}
+                      width={showCardWidth}
+                      onPress={() => openShow(show._id)}
+                    />
                   ))}
                 </View>
               </View>
