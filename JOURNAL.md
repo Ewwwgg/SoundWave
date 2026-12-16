@@ -100,3 +100,15 @@
 - `npx expo-doctor` — 20/20 checks passed.
 - `npx expo export --platform ios` — успешно (Hermes 5.1 MB).
 - Коммит бонусов: `feat: add offline downloads, karaoke timecodes and dominant color gradient`.
+
+## 16.12.2026 — Финальная документация и проверки
+
+- `REQUIREMENTS.md` переписан с итоговыми статусами: `DONE` (проверено кодом/тестами/сборкой/деплоем), `IPHONE` (реализовано, ждёт проверки на реальном iPhone), `BLOCKED` (пуш в GitHub — нужен репозиторий от пользователя).
+- `README.md` на украинском: описание, стек, функционал, структура, быстрый старт (Convex local/cloud, seed, Expo Go), скрипты, результаты проверок, ограничения, пошаговый чек-лист на iPhone (15 разделов), раздел скриншотов/видео (заполняется пользователем после съёмки), git-история.
+- Проверено: в `src/` и `convex/` нет `TODO/FIXME/HACK/XXX`; в git не отслеживаются секреты (`.env.local` игнорируется, в индексе только `.env.example`).
+- Финальный прогон: `npx tsc --noEmit` — 0 ошибок; `npx jest --ci` — 34/34; `npx expo-doctor` — 20/20; `npx expo export --platform ios` — успешно (Hermes 5.1 MB).
+
+### Что осталось за пользователем
+1. Проверить приложение в Expo Go на iPhone по чек-листу README и обновить статусы `IPHONE` → `DONE`, добавить скриншоты/видео в `docs/screenshots/`.
+2. Передать URL GitHub-репозитория для пуша (`git remote add origin <url> && git push -u origin main`).
+3. При желании — переснять/уточнить караоке-тезисы и добавить таймкоды для остальных эпизодов (сейчас 8 из 24).
