@@ -17,11 +17,31 @@ import { VinylArtwork } from '@/components/player/VinylArtwork';
 import { usePlayer } from '@/features/player/PlayerContext';
 import {
   computeCollapsedTop,
+  getMiniArtworkSlot,
+  MINI_CARD_INSET,
   MINI_PLAYER_HEIGHT,
-  usePlayerUI,
-} from '@/features/player/PlayerUIContext';
+  MINI_TEXT_INSET,
+} from '@/features/player/miniPlayerLayout';
+import { usePlayerUI } from '@/features/player/PlayerUIContext';
 
 const ARTWORK_SIZE = 280;
+
+// Обложка всегда рисуется в фрейме ARTWORK_SIZE×ARTWORK_SIZE и масштабируется
+// вокруг своего центра. Поэтому координаты свёрнутого слота считаем от центра
+// слота 44px, а не «на глаз» по отступам.
+const miniArtworkSlot = getMiniArtworkSlot();
+const COLLAPSED_ARTWORK_LEFT = miniArtworkSlot.centerX - ARTWORK_SIZE / 2;
+const COLLAPSED_ARTWORK_TOP = miniArtworkSlot.centerY - ARTWORK_SIZE / 2;
+const COLLAPSED_ARTWORK_SCALE = miniArtworkSlot.size / ARTWORK_SIZE;
+
+const styles = StyleSheet.create({
+  artwork: {
+    position: 'absolute',
+    width: ARTWORK_SIZE,
+    height: ARTWORK_SIZE,
+    overflow: 'hidden',
+  },
+});
 
 export function PlayerSheet() {
   const { current, isPlaying, progress, togglePlayback } = usePlayer();
@@ -93,36 +113,34 @@ export function PlayerSheet() {
     ],
   }));
 
-  const artworkStyle = useAnimatedStyle(() => {
-    const scale = interpolate(
+  const expandedArtworkLeft = (windowWidth - ARTWORK_SIZE) / 2;
+  const expandedArtworkTop = insets.top + 62;
+
+  const artworkStyle = useAnimatedStyle(() => ({
+    left: interpolate(
       sheetProgress.value,
       [0, 1],
-      [44 / ARTWORK_SIZE, 1],
+      [COLLAPSED_ARTWORK_LEFT, expandedArtworkLeft],
       Extrapolation.CLAMP,
-    );
-    const collapsedCenterX = 12 + 10 + 22;
-    const collapsedCenterY = MINI_PLAYER_HEIGHT / 2;
-    const expandedLeft = (windowWidth - ARTWORK_SIZE) / 2;
-    const expandedTop = insets.top + 62;
-    const left = interpolate(
+    ),
+    top: interpolate(
       sheetProgress.value,
       [0, 1],
-      [collapsedCenterX - ARTWORK_SIZE / 2, expandedLeft],
+      [COLLAPSED_ARTWORK_TOP, expandedArtworkTop],
       Extrapolation.CLAMP,
-    );
-    const top = interpolate(
-      sheetProgress.value,
-      [0, 1],
-      [collapsedCenterY - ARTWORK_SIZE / 2, expandedTop],
-      Extrapolation.CLAMP,
-    );
-    return {
-      left,
-      top,
-      transform: [{ scale }],
-      borderRadius: interpolate(sheetProgress.value, [0, 1], [56, 32], Extrapolation.CLAMP),
-    };
-  });
+    ),
+    transform: [
+      {
+        scale: interpolate(
+          sheetProgress.value,
+          [0, 1],
+          [COLLAPSED_ARTWORK_SCALE, 1],
+          Extrapolation.CLAMP,
+        ),
+      },
+    ],
+    borderRadius: interpolate(sheetProgress.value, [0, 1], [56, 32], Extrapolation.CLAMP),
+  }));
 
   if (!current) {
     return null;
@@ -145,12 +163,21 @@ export function PlayerSheet() {
       <Animated.View
         pointerEvents={isExpanded ? 'none' : 'box-none'}
         style={[
-          { position: 'absolute', left: 12, right: 12, top: 0, height: MINI_PLAYER_HEIGHT },
+          {
+            position: 'absolute',
+            left: MINI_CARD_INSET,
+            right: MINI_CARD_INSET,
+            top: 0,
+            height: MINI_PLAYER_HEIGHT,
+          },
           miniRowStyle,
         ]}
       >
         <GestureDetector gesture={miniPan}>
-          <View className="h-full flex-row items-center rounded-3xl border border-line bg-surface pl-[64px] pr-2">
+          <View
+            className="h-full flex-row items-center rounded-3xl border border-line bg-surface pr-2"
+            style={{ paddingLeft: MINI_TEXT_INSET }}
+          >
             <Pressable
               onPress={snapOpen}
               className="flex-1 justify-center py-2 active:opacity-80"
@@ -195,10 +222,7 @@ export function PlayerSheet() {
         <FullPlayerContent onCollapse={snapClose} />
       </Animated.View>
 
-      <Animated.View
-        pointerEvents="none"
-        style={[artworkStyle, { overflow: 'hidden' }]}
-      >
+      <Animated.View pointerEvents="none" style={[styles.artwork, artworkStyle]}>
         <VinylArtwork
           coverUrl={current.coverUrl}
           size={ARTWORK_SIZE}
