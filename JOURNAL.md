@@ -160,3 +160,7 @@
 1. Проверить на iPhone: сценарии входа/регистрации, валидацию, синхронизацию улюблених, переключение и сохранение тем (чек-лист README, разделы 16–17), затем обновить статусы `IPHONE` в `REQUIREMENTS.md`.
 2. Приватный репозиторий `SoundWave` создаётся через `gh` и туда выполняется пуш (см. финальный коммит).
 
+### Пуш в GitHub
+- Создан приватный репозиторий `gh repo create SoundWave --private --source=. --remote=origin --push`: https://github.com/Ewwwgg/SoundWave (visibility: PRIVATE, default branch `main`).
+- Ветка `main` запушена, remote `origin` настроен; статусы P8/V4 обновлены на DONE.
+

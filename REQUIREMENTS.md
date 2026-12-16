@@ -30,7 +30,7 @@
 - [x] P5. Тесты для логики плеера и очереди — DONE (`npx jest --ci`: 4 suites, 34 tests passed; queue, playbackMath, format, colorUtils).
 - [x] P6. `JOURNAL.md` ведётся — DONE.
 - [x] P7. `REQUIREMENTS.md` актуализируется — DONE (этот файл).
-- [-] P8. Пуш в GitHub — BLOCKED: нужен URL/имя репозитория от пользователя (по условию задачи репозиторий запрашивается у пользователя); локальный git настроен на аккаунт `Ewwwgg`.
+- [x] P8. Пуш в GitHub — DONE: приватный репозиторий https://github.com/Ewwwgg/SoundWave создан через `gh repo create SoundWave --private --source=. --remote=origin --push`, ветка `main` запушена.
 - [x] P9. README с описанием и пошаговым списком проверок на телефоне — DONE (`README.md` создан; раздел скриншотов/видео заполняется пользователем после проверки на iPhone — см. K6).
 
 ## 2. Структура экранов (Expo Router)
@@ -132,13 +132,13 @@
 - [x] V1. Каждый пункт этого файла отмечен как `DONE`, `IPHONE` или `BLOCKED` с причиной — DONE.
 - [x] V2. Финальный прогон: `npx tsc --noEmit` (0 ошибок), `npx expo-doctor` (20/20), `npx expo export --platform ios` (успешно), `npx jest --ci` (6 suites, 50/50) — DONE.
 - [x] V3. Пошаговый список проверок на iPhone — DONE (`README.md`, раздел «Покрокова перевірка на iPhone»).
-- [-] V4. Пуш в GitHub — BLOCKED: ожидается репозиторий от пользователя; после получения — `git remote add origin <url> && git push -u origin main`.
+- [x] V4. Пуш в GitHub — DONE: https://github.com/Ewwwgg/SoundWave (private, ветка `main`).
 
 ## Итог
 - Реализовано и статически проверено: настройка стека, бэкенд Convex (локальный + облачный) с Convex Auth (email+пароль), весь MVP, 4 анимации/жеста, 3 бонуса, светлая/тёмная темы с переключателем, валидация форм, тесты (50), README.
 - Серверная авторизация и CRUD избранного проверены фактическими вызовами через `ConvexHttpClient` (регистрация, вход, ошибки валидации, изоляция избранного, отказ без токена).
 - Ожидает проверки на iPhone: `IPHONE`-пункты (рантайм-поведение UI, звука, жестов, анимаций, Haptics, офлайн-загрузки, караоке, градиента, сценарии входа/регистрации, обе темы, запуск в Expo Go).
-- Заблокировано действиями пользователя: P8/V4 (пуш в GitHub — ожидается создание приватного репозитория `SoundWave` через `gh`).
+- Репозиторий: https://github.com/Ewwwgg/SoundWave (private, ветка `main`); заблокированных пунктов нет.
 
 
 

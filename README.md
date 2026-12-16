@@ -1,5 +1,7 @@
 # SoundWave — подкасти, аудіокниги та музичні мікси
 
+Репозиторій: https://github.com/Ewwwgg/SoundWave (private)
+
 Фінальний проєкт курсу **Prostir / PV411** (Проєкт 03: SoundWave). Сучасний стрімінговий аудіододаток на React Native + Expo з архітектурою Spotify/Apple Podcasts: плаваючий міні-плеєр над табами, який свайпом вгору перетворюється на повноекранний плеєр із обертовою обкладинкою-вінілом, караоке-тезами та градієнтом під колір обкладинки.
 
 ## Скріншоти та відео
@@ -318,7 +320,7 @@ npx expo start
 - `feat: document auth, validation and themes in README and requirements`
 - `fix: update repository link and final requirements status`
 
-Секрети (`.env.local`, `.convex/`) у репозиторій не потрапляють — перевірено `.gitignore`. Віддалений репозиторій GitHub додається після надання URL: `git remote add origin <url> && git push -u origin main`.
+Секрети (`.env.local`, `.convex/`) у репозиторій не потрапляють — перевірено `.gitignore`. Віддалений репозиторій: **https://github.com/Ewwwgg/SoundWave** (приватний), гілка `main`.
 
 ## Ліцензія
 
