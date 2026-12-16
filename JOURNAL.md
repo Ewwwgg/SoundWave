@@ -112,3 +112,51 @@
 1. Проверить приложение в Expo Go на iPhone по чек-листу README и обновить статусы `IPHONE` → `DONE`, добавить скриншоты/видео в `docs/screenshots/`.
 2. Передать URL GitHub-репозитория для пуша (`git remote add origin <url> && git push -u origin main`).
 3. При желании — переснять/уточнить караоке-тезисы и добавить таймкоды для остальных эпизодов (сейчас 8 из 24).
+
+## 16.12.2026 — Аудит docs/course.md: Convex Auth, валидация форм, светлая/тёмная тема
+
+### Аудит требований course.md
+- В course.md явно упомянуты: бекенд Convex с **Auth** (блок 1: «валідація форм, коректна робота з бекендом (CRUD, Auth)»), **темна/світла тема** (стек и блок 4 «Адаптивність NativeWind, теми»).
+- До этого аудита: Auth не было (анонимный `userId` в AsyncStorage), валидация была только у поиска, тема была только тёмная. Всё это добавлено.
+
+### Выбор Convex Auth: v1 вместо v2
+- Изучена официальная документация (docs.convex.dev/auth/convex-auth, методы email-password/username-password, best-practices; npm-пакет `@convex-dev/auth`).
+- **Convex Auth v2** Email+Password требует Resend API key, верифицированный домен и веб-страницу подтверждения (`SITE_URL`), причём ссылка валидации работает только в том браузере/приложении, где начат флоу; для Expo Go на iPhone без внешних аккаунтов/домена это нереализуемо. v2-клиент документирован для React SPAs/Next.js.
+- **Convex Auth v1** (`@convex-dev/auth@0.0.100`, dist-tag `v1-latest`) поддерживает React Native официально: `ConvexAuthProvider` принимает `storage` (рекомендуется обёртка над `expo-secure-store`), `Password` provider — это email+пароль без обязательного Resend/верификации, с серверной валидацией (`profile`, `validatePasswordRequirements`) и `getAuthUserId` для серверных функций.
+- Установлены `@convex-dev/auth@0.0.100`, `@auth/core@^0.41.1`, `expo-secure-store@~58.0.4` («Included in Expo Go» по документации SDK 58). `expo-crypto` и `src/features/user/useUserId.ts` удалены за ненадобностью.
+
+### Серверная часть
+- `convex/auth.ts`: `convexAuth({ providers: [Password({ profile, validatePasswordRequirements })] })`, экспорты `auth, signIn, signOut, store, isAuthenticated`.
+- `convex/authValidation.ts` — общий модуль валидации для сервера и клиента (email-формат/длина, пароль ≥ 8, буквы+цифры, без пробелов по краям, подтверждение пароля).
+- `convex/auth.config.ts` (`domain: process.env.CONVEX_SITE_URL`, `applicationID: 'convex'`), `convex/http.ts` (`auth.addHttpRoutes(http)`).
+- `convex/schema.ts`: добавлены `...authTables` Convex Auth (users, authAccounts, authSessions, authRefreshTokens, authVerificationCodes, authVerifiers, authRateLimits) рядом с таблицами по спецификации.
+- `convex/users.ts`: `me` query (`getAuthUserId` → user.email/name).
+- `convex/favorites.ts`: `list({})`, `isFavorite({ episodeId })`, `toggle({ episodeId })` — `userId` теперь берётся на сервере через `getAuthUserId`; без авторизации `list` возвращает `[]`, `isFavorite` — `false`, `toggle` бросает «Потрібно увійти в акаунт».
+- Ключи: сгенерированы RSA-пара и JWKS через `jose` (в jose 6 понадобился `{ extractable: true }`), установлены на облачный деплой `robust-schnauzer-214` через `npx convex env set ... < файл` (значения не коммитились, временные файлы удалены). Функции и HTTP-роуты задеплоены (`npx convex dev --once` → Convex functions ready; добавлены индексы auth-таблиц).
+
+### Клиентская часть
+- `ConvexAuthProvider` с `storage={secureTokenStorage}` (SecureStore) и `shouldHandleCode={false}` вместо `ConvexProvider`.
+- `src/features/auth/`: `useCurrentUser` (`useConvexAuth` + `users.me`), `validation.ts` (клиентская форма), `authErrors.ts` (маппинг ошибок, включая `InvalidSecret`/`InvalidAccountId` → «Невірний email або пароль», дубликат email, rate limit, украинские ошибки сервера).
+- `src/app/auth.tsx`: экран входа/регистрации (сегментированный переключатель, поля email/пароль/подтверждение, показ/скрытие пароля, inline-ошибки, состояние загрузки, баннер серверной ошибки, украинские тексты). Маршрут `auth` добавлен в Stack (`slide_from_bottom`).
+- «Бібліотека»: блок аккаунта (email, «Вийти») или CTA «Увійти або зареєструватися»; «Улюблені» без входа показывают «Увійдіть, щоб бачити улюблені»; `FavoriteButton` без входа показывает Toast и ведёт на `/auth`; `useFavoriteEpisode`/`useFavorites` используют `useConvexAuth` и не передают `userId`.
+
+### Светлая/тёмная тема
+- `tailwind.config.js`: цвета переведены на CSS-переменные `rgb(var(--color-*) / <alpha-value>)`, добавлен `darkMode: 'class'` и значения `:root` по умолчанию.
+- `src/theme/themes.ts`: палитры `PALETTES.dark` (текущая) и `PALETTES.light`, маппинг CSS-переменных, `themeCssVariables`, WCAG-`contrastRatio`.
+- `src/theme/ThemeProvider.tsx`: `useColorScheme`/`setColorScheme` из NativeWind, `vars()` на корневом View, сохранение выбора (`system`/`light`/`dark`) в AsyncStorage (`soundwave.theme.v1`), `useTheme()` для inline-цветов (иконки, таббар, placeholder, LinearGradient).
+- Переключатель «Системна / Світла / Темна» — в «Бібліотеці»; `app.json` → `userInterfaceStyle: "automatic"`; StatusBar и фон Stack следуют теме; при раскрытом полноэкранном плеере StatusBar принудительно светлый.
+- Полноэкранный плеер сознательно остаётся тёмным в обеих темах (градиент по обложке + белый текст, `FavoriteButton tone="onDark"`), чтобы сохранить читаемость на градиенте; остальные экраны и мини-плеер следуют теме.
+- Найдено тестами: прежний `relativeLuminance` в colorUtils линейный (не WCAG), из-за чего контраст считался неверно; для `contrastRatio` добавлена корректная WCAG-формула с гамма-коррекцией.
+
+### Проверки
+- Сервер (фактические вызовы `ConvexHttpClient` к облачному деплою): `bad_email_rejected=OK`, `short_password_rejected=OK`, `signup_tokens=true`, `me_email_normalized=true`, `favorite_added=true`, `favorite_removed=true`, `unauth_toggle_rejected=OK`, `unauth_list_empty=true`, `wrong_password_rejected` подтверждён (ошибка `InvalidSecret`), `signin_tokens=true`. В dev-базе остались тестовые QA-аккаунты `qa-*@soundwave.test`.
+- `npx jest --ci`: 6 suites, 50 tests passed (+ `validation.test.ts`, `themes.test.ts`).
+- `npx tsc --noEmit`: 0 ошибок.
+- `npx expo-doctor`: 20/20 checks passed.
+- `npx expo export --platform ios`: успешно, Hermes 5.2 MB.
+- Все тесты и проверки выполнены до коммита; временные файлы (`.tmp-docs`, `.tmp-authpkg`, логи) удалены, секреты (JWT-ключи) в репозиторий не попали.
+
+### Что осталось за пользователем
+1. Проверить на iPhone: сценарии входа/регистрации, валидацию, синхронизацию улюблених, переключение и сохранение тем (чек-лист README, разделы 16–17), затем обновить статусы `IPHONE` в `REQUIREMENTS.md`.
+2. Приватный репозиторий `SoundWave` создаётся через `gh` и туда выполняется пуш (см. финальный коммит).
+
