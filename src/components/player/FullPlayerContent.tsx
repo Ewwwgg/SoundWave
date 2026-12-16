@@ -166,14 +166,14 @@ export function FullPlayerContent({ onCollapse }: { onCollapse: () => void }) {
         <Animated.View style={[progressBarStyle, { paddingHorizontal: 20 }]}>
           <View className="flex-row items-center justify-between">
             <View className="flex-1 pr-3">
-              <Text numberOfLines={2} className="text-xl font-bold text-ink">
+              <Text numberOfLines={2} className="text-xl font-bold text-white">
                 {current.title}
               </Text>
               <Text numberOfLines={1} className="mt-1 text-sm text-white/70">
                 {current.showTitle} · {current.author}
               </Text>
             </View>
-            <FavoriteButton episodeId={current.episodeId} size={26} />
+            <FavoriteButton episodeId={current.episodeId} size={26} tone="onDark" />
             <View className="ml-2">
               <DownloadButton track={current} />
             </View>
@@ -200,7 +200,7 @@ export function FullPlayerContent({ onCollapse }: { onCollapse: () => void }) {
                 onPress={handleRetry}
                 className="rounded-xl bg-danger/20 px-3 py-1.5 active:opacity-70"
               >
-                <Text className="text-xs font-semibold text-ink">Повторити</Text>
+                <Text className="text-xs font-semibold text-white">Повторити</Text>
               </Pressable>
             </View>
           ) : null}
@@ -278,7 +278,7 @@ export function FullPlayerContent({ onCollapse }: { onCollapse: () => void }) {
               >
                 <View className="flex-row items-center">
                   <Ionicons name="mic-outline" size={18} color="#C4B5FD" />
-                  <Text className="ml-2 text-sm font-semibold text-ink">Караоке-тези</Text>
+                  <Text className="ml-2 text-sm font-semibold text-white">Караоке-тези</Text>
                 </View>
                 <Ionicons
                   name={karaokeOpen ? 'chevron-up' : 'chevron-down'}
@@ -315,7 +315,7 @@ export function FullPlayerContent({ onCollapse }: { onCollapse: () => void }) {
                       cachePolicy="memory-disk"
                     />
                     <View className="ml-3 flex-1">
-                      <Text numberOfLines={1} className="text-sm font-medium text-ink">
+                      <Text numberOfLines={1} className="text-sm font-medium text-white">
                         {track.title}
                       </Text>
                       <Text numberOfLines={1} className="text-xs text-white/60">

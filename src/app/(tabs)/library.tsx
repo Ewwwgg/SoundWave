@@ -1,19 +1,23 @@
 import { Ionicons } from '@expo/vector-icons';
+import { useAuthActions } from '@convex-dev/auth/react';
 import * as Haptics from 'expo-haptics';
+import { useRouter } from 'expo-router';
 import React, { useCallback, useMemo, useState } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
 import { EpisodeRow } from '@/components/player/EpisodeRow';
 import { useToast } from '@/components/ToastProvider';
 import { Screen } from '@/components/ui/Screen';
 import { EmptyState, LoadingState } from '@/components/ui/StateViews';
+import { useCurrentUser } from '@/features/auth/useCurrentUser';
 import { deleteDownload } from '@/features/downloads/downloadsStore';
 import { useDownloads } from '@/features/downloads/useDownloads';
 import { useFavorites } from '@/features/favorites/useFavorites';
 import { useHistory } from '@/features/history/useHistory';
-import { useUserId } from '@/features/user/useUserId';
 import { formatBytes, formatRelativeTime } from '@/lib/format';
 import { toPlayerTrack, type EpisodeLike, type ShowLike } from '@/lib/playerTrack';
 import type { IconName } from '@/lib/categories';
+import { useTheme } from '@/theme/ThemeProvider';
+import type { ThemePreference } from '@/theme/themes';
 
 type LibrarySection = 'favorites' | 'downloads' | 'history';
 
@@ -23,13 +27,24 @@ const SECTION_META: { key: LibrarySection; label: string; icon: IconName }[] = [
   { key: 'history', label: 'Історія', icon: 'time-outline' },
 ];
 
+const THEME_OPTIONS: { key: ThemePreference; label: string; icon: IconName }[] = [
+  { key: 'system', label: 'Системна', icon: 'phone-portrait-outline' },
+  { key: 'light', label: 'Світла', icon: 'sunny-outline' },
+  { key: 'dark', label: 'Темна', icon: 'moon-outline' },
+];
+
 export default function LibraryScreen() {
   const [section, setSection] = useState<LibrarySection>('favorites');
+  const [signingOut, setSigningOut] = useState(false);
   const { showToast } = useToast();
-  const userId = useUserId();
-  const { items: favorites, isLoading: favoritesLoading } = useFavorites(userId);
+  const router = useRouter();
+  const { colors, preference, setPreference } = useTheme();
+  const { signOut } = useAuthActions();
+  const { user, isAuthenticated, isLoading: authLoading } = useCurrentUser();
+  const { items: favorites, isLoading: favoritesQueryLoading } = useFavorites(isAuthenticated);
   const { entries: historyEntries, isLoading: historyLoading } = useHistory();
   const { records: downloads, isLoading: downloadsLoading } = useDownloads();
+  const favoritesLoading = authLoading || favoritesQueryLoading;
 
   const handleDeleteDownload = useCallback(
     (episodeId: string) => {
@@ -40,6 +55,32 @@ export default function LibraryScreen() {
       showToast('Завантаження видалено');
     },
     [showToast],
+  );
+
+  const handleSignOut = useCallback(() => {
+    if (signingOut) {
+      return;
+    }
+    setSigningOut(true);
+    void signOut()
+      .then(() => {
+        showToast('Ви вийшли з акаунта');
+      })
+      .catch((error: unknown) => {
+        console.warn('Не вдалося вийти з акаунта', error);
+        showToast('Не вдалося вийти з акаунта');
+      })
+      .finally(() => {
+        setSigningOut(false);
+      });
+  }, [signOut, signingOut, showToast]);
+
+  const handlePreference = useCallback(
+    (next: ThemePreference) => {
+      setPreference(next);
+      void Haptics.selectionAsync().catch(() => undefined);
+    },
+    [setPreference],
   );
 
   const favoriteRows = useMemo(
@@ -125,49 +166,149 @@ export default function LibraryScreen() {
 
   return (
     <Screen>
-      <View className="px-5 pt-3">
-        <Text className="text-3xl font-bold text-ink">Бібліотека</Text>
-        <Text className="mt-1 text-sm text-muted">
-          Улюблені, завантажені випуски та історія прослуховування
-        </Text>
-
-        <View className="mt-4 flex-row rounded-2xl border border-line bg-surface p-1">
-          {SECTION_META.map((item) => {
-            const active = section === item.key;
-            return (
-              <Pressable
-                key={item.key}
-                onPress={() => setSection(item.key)}
-                accessibilityRole="button"
-                accessibilityState={{ selected: active }}
-                className={`flex-1 flex-row items-center justify-center rounded-xl py-2.5 active:opacity-80 ${
-                  active ? 'bg-accent' : ''
-                }`}
-              >
-                <Ionicons name={item.icon} size={17} color={active ? '#FFFFFF' : '#9AA0B4'} />
-                <Text
-                  className={`ml-1.5 text-sm font-semibold ${
-                    active ? 'text-white' : 'text-muted'
-                  }`}
-                >
-                  {item.label}
-                </Text>
-              </Pressable>
-            );
-          })}
-        </View>
-      </View>
-
       <ScrollView
-        className="mt-4 flex-1"
-        contentContainerStyle={{ paddingBottom: 180 }}
+        contentContainerStyle={{ paddingBottom: 200 }}
         showsVerticalScrollIndicator={false}
       >
-        <View className="px-5">
+        <View className="px-5 pt-3">
+          <Text className="text-3xl font-bold text-ink">Бібліотека</Text>
+          <Text className="mt-1 text-sm text-muted">
+            Улюблені, завантажені випуски та історія прослуховування
+          </Text>
+
+          <View className="mt-4 rounded-3xl border border-line bg-surface p-4">
+            <Text className="text-sm font-semibold text-ink">Тема</Text>
+            <Text className="mt-1 text-xs text-muted">
+              Оформлення застосунку: системна, світла або темна.
+            </Text>
+            <View className="mt-3 flex-row rounded-2xl bg-elevated p-1">
+              {THEME_OPTIONS.map((option) => {
+                const active = preference === option.key;
+                return (
+                  <Pressable
+                    key={option.key}
+                    onPress={() => handlePreference(option.key)}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: active }}
+                    accessibilityLabel={`Тема: ${option.label}`}
+                    className={`flex-1 items-center justify-center rounded-xl py-2 active:opacity-80 ${
+                      active ? 'bg-accent' : ''
+                    }`}
+                  >
+                    <Ionicons
+                      name={option.icon}
+                      size={16}
+                      color={active ? '#FFFFFF' : colors.muted}
+                    />
+                    <Text
+                      className={`mt-1 text-[10px] font-semibold ${
+                        active ? 'text-white' : 'text-muted'
+                      }`}
+                    >
+                      {option.label}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+          </View>
+
+          <View className="mt-3 rounded-3xl border border-line bg-surface p-4">
+            {authLoading ? (
+              <View className="flex-row items-center">
+                <ActivityIndicator size="small" color={colors.accent} />
+                <Text className="ml-2 text-sm text-muted">Перевіряємо акаунт…</Text>
+              </View>
+            ) : user ? (
+              <View className="flex-row items-center justify-between">
+                <View className="flex-1 pr-3">
+                  <View className="flex-row items-center">
+                    <Ionicons name="person-circle-outline" size={20} color={colors.accentSoft} />
+                    <Text className="ml-1.5 text-sm font-semibold text-ink">Ваш акаунт</Text>
+                  </View>
+                  <Text numberOfLines={1} className="mt-1 text-sm text-ink">
+                    {user.email ?? user.name ?? 'Акаунт SoundWave'}
+                  </Text>
+                  <Text className="mt-0.5 text-xs text-muted">
+                    Улюблені синхронізуються через Convex Auth
+                  </Text>
+                </View>
+                <Pressable
+                  onPress={handleSignOut}
+                  disabled={signingOut}
+                  accessibilityRole="button"
+                  accessibilityLabel="Вийти з акаунта"
+                  className="rounded-xl bg-elevated px-4 py-2.5 active:opacity-80"
+                >
+                  {signingOut ? (
+                    <ActivityIndicator size="small" color={colors.ink} />
+                  ) : (
+                    <Text className="text-sm font-semibold text-ink">Вийти</Text>
+                  )}
+                </Pressable>
+              </View>
+            ) : (
+              <View>
+                <View className="flex-row items-center">
+                  <Ionicons name="person-circle-outline" size={20} color={colors.accentSoft} />
+                  <Text className="ml-1.5 text-sm font-semibold text-ink">Акаунт</Text>
+                </View>
+                <Text className="mt-2 text-xs leading-5 text-muted">
+                  Увійдіть або зареєструйтеся, щоб зберігати улюблені випуски на сервері.
+                </Text>
+                <Pressable
+                  onPress={() => router.push('/auth')}
+                  accessibilityRole="button"
+                  accessibilityLabel="Увійти або зареєструватися"
+                  className="mt-3 items-center rounded-2xl bg-accent py-3 active:opacity-80"
+                >
+                  <Text className="text-sm font-semibold text-white">
+                    Увійти або зареєструватися
+                  </Text>
+                </Pressable>
+              </View>
+            )}
+          </View>
+
+          <View className="mt-4 flex-row rounded-2xl border border-line bg-surface p-1">
+            {SECTION_META.map((item) => {
+              const active = section === item.key;
+              return (
+                <Pressable
+                  key={item.key}
+                  onPress={() => setSection(item.key)}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: active }}
+                  className={`flex-1 flex-row items-center justify-center rounded-xl py-2.5 active:opacity-80 ${
+                    active ? 'bg-accent' : ''
+                  }`}
+                >
+                  <Ionicons name={item.icon} size={16} color={active ? '#FFFFFF' : colors.muted} />
+                  <Text
+                    numberOfLines={1}
+                    className={`ml-1 text-xs font-semibold ${
+                      active ? 'text-white' : 'text-muted'
+                    }`}
+                  >
+                    {item.label}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
+        </View>
+
+        <View className="mt-4 px-5">
           {isLoading ? (
             <LoadingState label="Завантажуємо бібліотеку…" />
           ) : section === 'favorites' ? (
-            favoriteRows.length === 0 ? (
+            !isAuthenticated ? (
+              <EmptyState
+                icon="log-in-outline"
+                title="Увійдіть, щоб бачити улюблені"
+                message="Після входу випуски, додані в улюблене, з’являться тут і синхронізуватимуться між пристроями."
+              />
+            ) : favoriteRows.length === 0 ? (
               <EmptyState
                 icon="heart-outline"
                 title="Улюблених випусків ще немає"
@@ -209,7 +350,7 @@ export default function LibraryScreen() {
                         accessibilityLabel="Видалити завантаження"
                         className="items-center justify-center p-1 active:opacity-70"
                       >
-                        <Ionicons name="trash-outline" size={20} color="#F87171" />
+                        <Ionicons name="trash-outline" size={20} color={colors.danger} />
                       </Pressable>
                     }
                   />
@@ -240,3 +381,5 @@ export default function LibraryScreen() {
     </Screen>
   );
 }
+
+

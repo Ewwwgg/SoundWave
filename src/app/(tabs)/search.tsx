@@ -11,9 +11,11 @@ import { EmptyState, LoadingState } from '@/components/ui/StateViews';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 import { CATEGORIES, type Category } from '@/lib/categories';
 import { toPlayerTrack } from '@/lib/playerTrack';
+import { useTheme } from '@/theme/ThemeProvider';
 
 export default function SearchScreen() {
   const router = useRouter();
+  const { colors } = useTheme();
   const params = useLocalSearchParams<{ category?: string }>();
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState<Category | null>(null);
@@ -69,17 +71,17 @@ export default function SearchScreen() {
         </Text>
 
         <View className="mt-4 flex-row items-center rounded-2xl border border-line bg-surface px-4">
-          <Ionicons name="search" size={20} color="#9AA0B4" />
+          <Ionicons name="search" size={20} color={colors.muted} />
           <TextInput
             value={query}
             onChangeText={setQuery}
             placeholder="Наприклад: TypeScript, космос, бізнес"
-            placeholderTextColor="#6B7280"
+            placeholderTextColor={colors.muted}
             style={{
               flex: 1,
               paddingVertical: 12,
               paddingHorizontal: 10,
-              color: '#F5F3FF',
+              color: colors.ink,
               fontSize: 15,
             }}
             autoCorrect={false}
@@ -96,7 +98,7 @@ export default function SearchScreen() {
               accessibilityLabel="Очистити пошук"
               className="active:opacity-70"
             >
-              <Ionicons name="close-circle" size={20} color="#9AA0B4" />
+              <Ionicons name="close-circle" size={20} color={colors.muted} />
             </Pressable>
           ) : null}
         </View>

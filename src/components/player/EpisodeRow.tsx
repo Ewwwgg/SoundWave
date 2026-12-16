@@ -19,6 +19,7 @@ import { usePlayer } from '@/features/player/PlayerContext';
 import type { PlayerTrack } from '@/features/player/types';
 import { formatDurationHuman, formatPublishedDate } from '@/lib/format';
 import { toPlayerTrack, type EpisodeLike, type ShowLike } from '@/lib/playerTrack';
+import { useTheme } from '@/theme/ThemeProvider';
 
 const MAX_SWIPE = 112;
 const QUEUE_THRESHOLD = 76;
@@ -38,6 +39,7 @@ export function EpisodeRow({
 }) {
   const { current, isPlaying, playTrack, playNext, togglePlayback } = usePlayer();
   const { showToast } = useToast();
+  const { colors } = useTheme();
   const translateX = useSharedValue(0);
 
   const isActive = current?.episodeId === episode._id;
@@ -107,7 +109,7 @@ export function EpisodeRow({
           {
             flexDirection: 'row',
             alignItems: 'center',
-            backgroundColor: '#8B5CF6',
+            backgroundColor: colors.accent,
             paddingHorizontal: 16,
           },
           actionStyle,
@@ -126,7 +128,7 @@ export function EpisodeRow({
             {
               flexDirection: 'row',
               alignItems: 'center',
-              backgroundColor: '#15151F',
+              backgroundColor: colors.surface,
               paddingHorizontal: 12,
               paddingVertical: 12,
             },
@@ -140,7 +142,7 @@ export function EpisodeRow({
           >
             <Image
               source={{ uri: show.coverUrl }}
-              style={{ width: 56, height: 56, borderRadius: 14, backgroundColor: '#1E1E2C' }}
+              style={{ width: 56, height: 56, borderRadius: 14, backgroundColor: colors.elevated }}
               contentFit="cover"
               transition={200}
               cachePolicy="memory-disk"
@@ -155,7 +157,7 @@ export function EpisodeRow({
                 </Text>
                 {isActive ? (
                   <View className="ml-2">
-                    <Equalizer playing={isPlaying} scale={0.85} />
+                    <Equalizer playing={isPlaying} scale={0.85} color={colors.accent} />
                   </View>
                 ) : null}
               </View>
@@ -178,7 +180,7 @@ export function EpisodeRow({
             <Ionicons
               name={isActive && isPlaying ? 'pause' : 'play'}
               size={20}
-              color="#F5F3FF"
+              color={isActive ? '#FFFFFF' : colors.ink}
               style={isActive && isPlaying ? undefined : { marginLeft: 2 }}
             />
           </Pressable>

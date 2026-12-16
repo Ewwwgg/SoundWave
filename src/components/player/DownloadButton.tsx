@@ -70,9 +70,11 @@ export function DownloadButton({ track }: { track: PlayerTrack }) {
         />
       )}
       {busy && fraction !== undefined ? (
-        <Text className="ml-1.5 text-xs font-semibold text-ink">{Math.round(fraction * 100)}%</Text>
+        <Text className="ml-1.5 text-xs font-semibold text-white">
+          {Math.round(fraction * 100)}%
+        </Text>
       ) : downloaded ? (
-        <Text className="ml-1.5 text-xs font-semibold text-success">Офлайн</Text>
+        <Text className="ml-1.5 text-xs font-semibold text-[#34D399]">Офлайн</Text>
       ) : null}
     </Pressable>
   );

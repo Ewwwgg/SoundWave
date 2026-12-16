@@ -3,6 +3,7 @@ import React from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { categoryMeta } from '@/lib/categories';
 import type { ShowLike } from '@/lib/playerTrack';
+import { useTheme } from '@/theme/ThemeProvider';
 
 export function ShowCard({
   show,
@@ -14,11 +15,12 @@ export function ShowCard({
   width?: number;
 }) {
   const meta = categoryMeta(show.category);
+  const { colors } = useTheme();
   return (
     <Pressable onPress={onPress} style={{ width }} className="active:opacity-80">
       <Image
         source={{ uri: show.coverUrl }}
-        style={{ width, height: width, borderRadius: 20, backgroundColor: '#15151F' }}
+        style={{ width, height: width, borderRadius: 20, backgroundColor: colors.elevated }}
         contentFit="cover"
         transition={250}
         cachePolicy="memory-disk"

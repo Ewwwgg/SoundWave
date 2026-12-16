@@ -16,6 +16,7 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useTheme } from '@/theme/ThemeProvider';
 
 type ToastContextValue = {
   showToast: (message: string) => void;
@@ -33,6 +34,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
   const hideTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const clearTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const insets = useSafeAreaInsets();
+  const { colors } = useTheme();
 
   const clearTimers = useCallback(() => {
     if (hideTimer.current) {
@@ -85,7 +87,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
           ]}
         >
           <View className="flex-row items-center rounded-2xl border border-line bg-elevated px-4 py-3">
-            <Ionicons name="checkmark-circle" size={20} color="#34D399" />
+            <Ionicons name="checkmark-circle" size={20} color={colors.success} />
             <Text className="ml-2 flex-1 text-sm font-medium text-ink">{message}</Text>
           </View>
         </Animated.View>

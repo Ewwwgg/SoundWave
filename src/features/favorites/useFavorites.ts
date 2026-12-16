@@ -1,10 +1,10 @@
 import { api } from '@convex/_generated/api';
 import { useQuery } from 'convex/react';
 
-export function useFavorites(userId: string | null) {
-  const items = useQuery(api.favorites.list, userId ? { userId } : 'skip');
+export function useFavorites(enabled: boolean) {
+  const items = useQuery(api.favorites.list, enabled ? {} : 'skip');
   return {
     items: items ?? [],
-    isLoading: Boolean(userId) && items === undefined,
+    isLoading: enabled && items === undefined,
   };
 }

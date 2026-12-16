@@ -11,6 +11,7 @@ import Animated, {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { TAB_BAR_CONTENT_HEIGHT, usePlayerUI } from '@/features/player/PlayerUIContext';
 import type { IconName } from '@/lib/categories';
+import { useTheme } from '@/theme/ThemeProvider';
 
 const TAB_META: Record<string, { label: string; icon: IconName; activeIcon: IconName }> = {
   index: { label: 'Головна', icon: 'home-outline', activeIcon: 'home' },
@@ -21,6 +22,7 @@ const TAB_META: Record<string, { label: string; icon: IconName; activeIcon: Icon
 export function SoundWaveTabBar({ state, navigateToTab }: BottomTabBarProps) {
   const insets = useSafeAreaInsets();
   const { sheetProgress } = usePlayerUI();
+  const { colors } = useTheme();
   const totalHeight = TAB_BAR_CONTENT_HEIGHT + insets.bottom;
 
   const animatedStyle = useAnimatedStyle(() => ({
@@ -47,8 +49,8 @@ export function SoundWaveTabBar({ state, navigateToTab }: BottomTabBarProps) {
           height: totalHeight,
           paddingBottom: insets.bottom,
           borderTopWidth: 1,
-          borderColor: '#2A2A3C',
-          backgroundColor: '#15151F',
+          borderColor: colors.line,
+          backgroundColor: colors.surface,
         },
         animatedStyle,
       ]}
@@ -89,7 +91,7 @@ export function SoundWaveTabBar({ state, navigateToTab }: BottomTabBarProps) {
               <Ionicons
                 name={isFocused ? meta.activeIcon : meta.icon}
                 size={23}
-                color={isFocused ? '#C4B5FD' : '#9AA0B4'}
+                color={isFocused ? colors.accentSoft : colors.muted}
               />
               <Text
                 className={`mt-1 text-[11px] font-medium ${

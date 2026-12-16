@@ -8,9 +8,13 @@
  * @module
  */
 
+import type * as auth from "../auth.js";
+import type * as authValidation from "../authValidation.js";
 import type * as favorites from "../favorites.js";
+import type * as http from "../http.js";
 import type * as seed from "../seed.js";
 import type * as shows from "../shows.js";
+import type * as users from "../users.js";
 
 import type {
   ApiFromModules,
@@ -19,9 +23,13 @@ import type {
 } from "convex/server";
 
 declare const fullApi: ApiFromModules<{
+  auth: typeof auth;
+  authValidation: typeof authValidation;
   favorites: typeof favorites;
+  http: typeof http;
   seed: typeof seed;
   shows: typeof shows;
+  users: typeof users;
 }>;
 
 /**

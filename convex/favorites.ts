@@ -1,3 +1,4 @@
+import { getAuthUserId } from '@convex-dev/auth/server';
 import { v } from 'convex/values';
 import type { Doc } from './_generated/dataModel';
 import { mutation, query } from './_generated/server';
@@ -10,11 +11,16 @@ export type FavoriteItem = {
 };
 
 export const list = query({
-  args: { userId: v.string() },
-  handler: async (ctx, args): Promise<FavoriteItem[]> => {
+  args: {},
+  handler: async (ctx): Promise<FavoriteItem[]> => {
+    const userId = await getAuthUserId(ctx);
+    if (userId === null) {
+      return [];
+    }
+
     const favorites = await ctx.db
       .query('userFavorites')
-      .withIndex('by_user', (q) => q.eq('userId', args.userId))
+      .withIndex('by_user', (q) => q.eq('userId', userId))
       .collect();
 
     const items: FavoriteItem[] = [];
@@ -40,12 +46,16 @@ export const list = query({
 });
 
 export const isFavorite = query({
-  args: { userId: v.string(), episodeId: v.id('episodes') },
+  args: { episodeId: v.id('episodes') },
   handler: async (ctx, args) => {
+    const userId = await getAuthUserId(ctx);
+    if (userId === null) {
+      return false;
+    }
     const existing = await ctx.db
       .query('userFavorites')
       .withIndex('by_user_episode', (q) =>
-        q.eq('userId', args.userId).eq('episodeId', args.episodeId),
+        q.eq('userId', userId).eq('episodeId', args.episodeId),
       )
       .first();
     return existing !== null;
@@ -53,12 +63,17 @@ export const isFavorite = query({
 });
 
 export const toggle = mutation({
-  args: { userId: v.string(), episodeId: v.id('episodes') },
+  args: { episodeId: v.id('episodes') },
   handler: async (ctx, args) => {
+    const userId = await getAuthUserId(ctx);
+    if (userId === null) {
+      throw new Error('Потрібно увійти в акаунт');
+    }
+
     const existing = await ctx.db
       .query('userFavorites')
       .withIndex('by_user_episode', (q) =>
-        q.eq('userId', args.userId).eq('episodeId', args.episodeId),
+        q.eq('userId', userId).eq('episodeId', args.episodeId),
       )
       .first();
 
@@ -73,7 +88,7 @@ export const toggle = mutation({
     }
 
     await ctx.db.insert('userFavorites', {
-      userId: args.userId,
+      userId,
       episodeId: args.episodeId,
       savedAt: Date.now(),
     });

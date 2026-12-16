@@ -47,7 +47,7 @@ function KaraokeLineView({
         <View className="mt-1.5 h-[3px] w-full overflow-hidden rounded-full bg-white/15">
           <View
             style={{ width: `${Math.round(progress * 100)}%` }}
-            className="h-full rounded-full bg-accentSoft"
+            className="h-full rounded-full bg-[#C4B5FD]"
           />
         </View>
       ) : null}

@@ -11,9 +11,11 @@ import { EmptyState, LoadingState } from '@/components/ui/StateViews';
 import { usePlayer } from '@/features/player/PlayerContext';
 import { categoryMeta } from '@/lib/categories';
 import { toPlayerTrack } from '@/lib/playerTrack';
+import { useTheme } from '@/theme/ThemeProvider';
 
 export default function ShowScreen() {
   const router = useRouter();
+  const { colors } = useTheme();
   const params = useLocalSearchParams<{ id: string }>();
   const showId = typeof params.id === 'string' ? params.id : '';
   const data = useQuery(api.shows.get, showId ? { showId: showId as Id<'shows'> } : 'skip');
@@ -43,7 +45,7 @@ export default function ShowScreen() {
           accessibilityLabel="Назад"
           className="h-10 w-10 items-center justify-center rounded-full bg-surface active:opacity-70"
         >
-          <Ionicons name="chevron-back" size={22} color="#F5F3FF" />
+          <Ionicons name="chevron-back" size={22} color={colors.ink} />
         </Pressable>
         <Text className="text-base font-semibold text-ink">Подкаст</Text>
         <View className="h-10 w-10" />
@@ -68,7 +70,7 @@ export default function ShowScreen() {
             <View className="flex-row">
               <Image
                 source={{ uri: data.show.coverUrl }}
-                style={{ width: 132, height: 132, borderRadius: 24, backgroundColor: '#15151F' }}
+                style={{ width: 132, height: 132, borderRadius: 24, backgroundColor: colors.elevated }}
                 contentFit="cover"
                 transition={250}
                 cachePolicy="memory-disk"
