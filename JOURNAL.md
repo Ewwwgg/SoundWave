@@ -24,4 +24,11 @@
 
 ### Проверки
 - `git init`, `git config` — выполнено.
-- Проверки `tsc`/`expo-doctor`/`expo export` будут выполнены после установки зависимостей.
+- Установлены зависимости: Expo SDK 58, expo-router 58, Reanimated 4.7.1 + worklets, Gesture Handler 3.3.x, expo-audio 58.0.12, expo-haptics, expo-linear-gradient, expo-file-system, expo-image-manipulator, expo-image, @react-native-async-storage/async-storage 2.2.0, @expo/vector-icons, expo-asset, expo-crypto, convex 1.51.2, nativewind 4.2.7, tailwindcss 3.4.19, fast-png.
+- **Проблема:** `npx expo install` для 9 модулей не сохранил их в `package.json` (вероятно, из-за нестабильности терминала); решил установкой точных версий из `expo/bundledNativeModules.json` через `npm install --save`.
+- **Проблема:** `npx expo-doctor` зависал на запросе подтверждения установки; решено использовать `npx --yes expo-doctor`.
+- **Проблема:** в терминале периодически появлялся посторонний символ в начале команды; обход — перевод строки в начале команды.
+- `npx tsc --noEmit` — 0 ошибок (после добавления `declare module '*.css'` в `nativewind-env.d.ts`).
+- `npx expo-doctor` — 20/20 checks passed.
+- `npx expo export --platform ios` — успешно, Metro собрал iOS-бандл (1660 modules) с NativeWind 4.2.7 на SDK 58 / RN 0.88.2. Это фактически подтверждает работоспособность связки NativeWind 4.2.7 + SDK 58 на уровне сборки.
+- Коммит этапа: `feat: configure Expo SDK 58 with Expo Router, NativeWind and strict TypeScript`.
