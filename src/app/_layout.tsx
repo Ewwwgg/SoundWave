@@ -15,13 +15,14 @@ import { ConvexConfigScreen } from '@/components/ConvexConfigScreen';
 import { ToastProvider } from '@/components/ToastProvider';
 import { PlayerProvider } from '@/features/player/PlayerContext';
 import { secureTokenStorage } from '@/lib/authStorage';
+import { convexLogger } from '@/lib/convexLogger';
 import { ThemeProvider, useTheme } from '@/theme/ThemeProvider';
 
 SplashScreen.preventAutoHideAsync().catch(() => undefined);
 
 const convexUrl = process.env.EXPO_PUBLIC_CONVEX_URL;
 const convexClient = convexUrl
-  ? new ConvexReactClient(convexUrl, { unsavedChangesWarning: false })
+  ? new ConvexReactClient(convexUrl, { unsavedChangesWarning: false, logger: convexLogger })
   : null;
 
 function AppShell() {

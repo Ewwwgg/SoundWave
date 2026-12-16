@@ -5,7 +5,7 @@ import {
   validateEmail,
   validatePassword,
 } from '@convex/authValidation';
-import { mapAuthError } from '../authErrors';
+import { isExpectedAuthError, mapAuthError } from '../authErrors';
 import { hasFormErrors, validateAuthForm } from '../validation';
 
 describe('validateEmail', () => {
@@ -112,11 +112,67 @@ describe('mapAuthError', () => {
     expect(mapAuthError(new Error('Uncaught Error: Некоректна email-адреса'))).toBe(
       'Некоректна email-адреса',
     );
+    expect(
+      mapAuthError(
+        new Error(
+          '[CONVEX A(auth:signIn)] Server Error: Пароль має містити щонайменше 8 символів\n  Called by client',
+        ),
+      ),
+    ).toBe('Пароль має містити щонайменше 8 символів');
+    expect(
+      mapAuthError(
+        new Error('[CONVEX A(auth:signIn)] Server Error: InvalidAccountId\n  Called by client'),
+      ),
+    ).toBe('Невірний email або пароль');
+    expect(
+      mapAuthError(
+        new Error(
+          '[Request ID: 123] Server Error\nUncaught Error: Некоректна email-адреса\n',
+        ),
+      ),
+    ).toBe('Некоректна email-адреса');
     expect(mapAuthError(new Error('Network request failed'))).toBe(
       'Не вдалося виконати дію. Перевірте з’єднання та спробуйте ще раз.',
     );
     expect(mapAuthError('request failed')).toBe(
       'Не вдалося виконати дію. Перевірте з’єднання та спробуйте ще раз.',
     );
+  });
+});
+
+describe('isExpectedAuthError', () => {
+  it('розпізнає очікувані помилки входу та реєстрації', () => {
+    expect(
+      isExpectedAuthError(
+        new Error('[CONVEX A(auth:signIn)] Server Error: InvalidAccountId\n  Called by client'),
+      ),
+    ).toBe(true);
+    expect(
+      isExpectedAuthError(
+        new Error('[CONVEX A(auth:signIn)] Server Error: InvalidSecret\n  Called by client'),
+      ),
+    ).toBe(true);
+    expect(isExpectedAuthError(new Error('Account user@example.com already exists'))).toBe(true);
+    expect(isExpectedAuthError(new Error('TooManyFailedAttempts'))).toBe(true);
+    expect(
+      isExpectedAuthError(
+        '[CONVEX A(auth:signIn)] Server Error: Пароль має містити щонайменше 8 символів',
+      ),
+    ).toBe(true);
+    expect(isExpectedAuthError(new Error('Uncaught Error: Некоректна email-адреса'))).toBe(true);
+  });
+
+  it('не приховує інші помилки', () => {
+    expect(isExpectedAuthError(new Error('Network request failed'))).toBe(false);
+    expect(
+      isExpectedAuthError(
+        new Error('[CONVEX M(favorites:toggle)] Server Error: Потрібно увійти в акаунт'),
+      ),
+    ).toBe(false);
+    expect(
+      isExpectedAuthError(new Error('[CONVEX Q(shows:home)] Server Error: Database unavailable')),
+    ).toBe(false);
+    expect(isExpectedAuthError(null)).toBe(false);
+    expect(isExpectedAuthError('')).toBe(false);
   });
 });

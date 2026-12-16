@@ -16,7 +16,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useToast } from '@/components/ToastProvider';
 import { IconButton } from '@/components/ui/IconButton';
-import { mapAuthError } from '@/features/auth/authErrors';
+import { isExpectedAuthError, mapAuthError } from '@/features/auth/authErrors';
 import {
   hasFormErrors,
   normalizeEmail,
@@ -154,8 +154,14 @@ export default function AuthScreen() {
         goBack();
       })
       .catch((error: unknown) => {
-        console.warn('Помилка авторизації', error);
         setSubmitError(mapAuthError(error));
+        if (isExpectedAuthError(error)) {
+          // Ожидаемая ошибка (неверный пароль, нет аккаунта, валидация):
+          // сообщение уже в форме, поэтому не открываем LogBox.
+          console.log('Очікувана помилка авторизації', error);
+        } else {
+          console.error('Неочікувана помилка авторизації', error);
+        }
       })
       .finally(() => {
         setPending(false);

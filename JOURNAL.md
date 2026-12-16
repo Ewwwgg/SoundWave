@@ -164,3 +164,31 @@
 - Создан приватный репозиторий `gh repo create SoundWave --private --source=. --remote=origin --push`: https://github.com/Ewwwgg/SoundWave (visibility: PRIVATE, default branch `main`).
 - Ветка `main` запушена, remote `origin` настроен; статусы P8/V4 обновлены на DONE.
 
+## 16.12.2026 — Исправление багов с iPhone (MiniPlayer, ошибки входа)
+
+### Баг 1 — обложка MiniPlayer перекрывала название и автора
+- **Причина (именно в расчёте позиции, не в отступах):** контейнер `Animated.View` с обложкой в `PlayerSheet` не имел `position: 'absolute'` и явных `width`/`height`, поэтому как единственный flow-элемент колоночного контейнера листа получал `alignItems: stretch` и растягивался на всю ширину экрана (например, 390 px) при высоте 280 px. `transform: scale` в React Native применяется относительно центра layout-бокса, поэтому при масштабе `44 / 280` центр обложки смещался с (44, 32) на (~99, 32): картинка 44 px оказывалась поверх текста, который начинается с 76 px от левого края экрана (12 + 10 + 44 + 10). В развёрнутом состоянии `scale = 1` оставлял обложку смещённой влево относительно `expandedLeft = (windowWidth - 280) / 2`. Смена вкладок/ререндеры не меняли растянутую ширину, поэтому обложка оставалась поверх текста.
+- **Исправление:** геометрия вынесена в чистый модуль `src/features/player/miniPlayerLayout.ts`: `MINI_CARD_INSET = 12`, `MINI_ARTWORK_INSET = 10`, `MINI_ARTWORK_SIZE = 44`, `MINI_TEXT_INSET = 10 + 44 + 10 = 64`, `getMiniArtworkSlot()` (центр слота `centerX = 12 + 10 + 44 / 2 = 44`, `centerY = MINI_PLAYER_HEIGHT / 2 = 32`, `size = 44`) и `computeCollapsedTop()`; `PlayerUIContext` реэкспортирует прежние константы/функцию (совместимость импортов сохранена).
+  - Контейнер обложки получил `position: 'absolute'`, `width: ARTWORK_SIZE`, `height: ARTWORK_SIZE`, `overflow: 'hidden'` — больше не растягивается по ширине экрана.
+  - Свёрнутые координаты вычисляются от центра слота 44 px: `left = centerX - 280 / 2 = -96`, `top = centerY - 280 / 2 = -108`, масштаб `44 / 280`; после масштабирования вокруг центра фрейма 280 px обложка занимает ровно `x = 22..66`, `y = 10..54`.
+  - Левый отступ текста карточки мини-плеера задаётся из `MINI_TEXT_INSET` (вместо ручного `pl-[64px]`), отступ карточки — из `MINI_CARD_INSET`.
+- **Статус:** код исправлен, позиция и масштаб покрыты юнит-тестами (`src/features/player/__tests__/miniPlayerLayout.test.ts`). **Визуально на iPhone НЕ подтверждено** — нужно проверить на устройстве: обложка в слоте 44 px слева, не перекрывает название/шоу в свёрнутом состоянии, во время вращения в полном плеере, после разворачивания и сворачивания, после переключения вкладок.
+
+
+### Баг 2 — красный экран «Server Error: InvalidAccountId» при входе
+- **Причина:** Convex Auth v1 бросает ожидаемые ошибки (`InvalidAccountId` — аккаунта с таким email нет, `InvalidSecret` — неверный пароль, `Account ... already exists` — повторная регистрация, `TooManyFailedAttempts`, украинская серверная валидация из `convex/authValidation.ts`) как ошибки action `auth:signIn`. Клиент Convex перед отклонением промиса пишет любую ошибку функции через `logForFunction(..., "error", ...)` → `logger.error(...)`; логгер по умолчанию (`DefaultLogger`) вызывает `console.error`, а в Expo Go на iOS `console.error` открывает LogBox красным экраном поверх формы. В `auth.tsx` ошибка уже перехватывалась в `.catch`, но `console.warn('Помилка авторизації', error)` тоже давал жёлтый LogBox, а сообщение формы оставалось под ним.
+- **Исправление:**
+  - `src/features/auth/authErrors.ts`: добавлены `extractErrorMessage`, `isExpectedAuthError` (распознаёт `InvalidSecret`/`InvalidAccountId`/`Invalid credentials`/`AccountAlreadyExists`/`TooManyFailedAttempts`, `missing password/email/flow`, а украинские тексты — только для `auth:signIn` или без Convex-префикса; ошибки других Convex-функций и сетевые ошибки ожидаемыми не считаются), `stripConvexErrorWrapper` (корректно очищает и `[CONVEX A(auth:signIn)] Server Error: ...`, и `[Request ID: ...] Server Error\nUncaught Error: ...`). `mapAuthError` по-прежнему возвращает «Невірний email або пароль», «Акаунт з таким email уже існує. Спробуйте увійти.» и т.д.
+  - `src/lib/convexLogger.ts`: собственный логгер для `ConvexReactClient` (передан в `src/app/_layout.tsx` опцией `logger`). В `error()` ожидаемые ошибки входа/регистрации пишутся через `console.log` (без LogBox), все остальные ошибки — через `console.error` (не скрываются). `log`, `warn`, `logVerbose` сохранены.
+  - `src/app/auth.tsx`: в `.catch` сообщение в форме выводится всегда; ожидаемая ошибка логируется `console.log`, неожиданная — `console.error`.
+- **Фактическая проверка на облачном деплое (`ConvexHttpClient`):** несуществующий email → `InvalidAccountId` (OK); неверный пароль → `InvalidSecret` (OK); повторная регистрация того же email с другим паролем → `Account ... already exists` (OK); повторная регистрация с тем же паролем в Convex Auth v1 просто выполняет вход и возвращает токены (поведение библиотеки, не ошибка); невалидный email → «Некоректна email-адреса» (OK); короткий пароль → «Пароль має містити щонайменше 8 символів» (OK); регистрация и вход → токены (OK). В dev-базе добавлены QA-аккаунты `qa-fix-*@soundwave.test`.
+- **Статус:** код исправлен, маппинг и логгер покрыты тестами (`convexLogger.test.ts`, `validation.test.ts`). **Поведение в Expo Go на iPhone НЕ подтверждено** — нужно проверить на устройстве: вход с незарегистрированным email и с неверным паролем показывает украинское сообщение в форме и не открывает LogBox; повторная регистрация показывает сообщение; неожиданные ошибки не скрываются.
+
+### Проверки
+- `npx tsc --noEmit` — 0 ошибок.
+- `npx jest --ci` — 8 suites, 60 tests passed (+ `miniPlayerLayout.test.ts`, `convexLogger.test.ts`; расширены `mapAuthError`/`isExpectedAuthError`).
+- `npx --yes expo-doctor` — 20/20 checks passed.
+- `npx expo export --platform ios` — успешно (Hermes 5.2 MB).
+- Облачный Convex Auth проверен реальными вызовами: форматы ошибок совпадают с паттернами `mapAuthError`/`isExpectedAuthError`/логгера.
+- Коммиты: `fix: keep mini player artwork inside its 44px slot`, `fix: show sign-in errors in form without LogBox`.
+
