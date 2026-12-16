@@ -149,17 +149,17 @@ export function EpisodeRow({
             />
             <View className="ml-3 flex-1">
               <View className="flex-row items-center">
+                {isActive ? (
+                  <View className="mr-2">
+                    <Equalizer playing={isPlaying} color={colors.accent} />
+                  </View>
+                ) : null}
                 <Text
-                  numberOfLines={2}
+                  numberOfLines={1}
                   className={`flex-1 text-sm font-semibold ${isActive ? 'text-accentSoft' : 'text-ink'}`}
                 >
                   {episode.title}
                 </Text>
-                {isActive ? (
-                  <View className="ml-2">
-                    <Equalizer playing={isPlaying} scale={0.85} color={colors.accent} />
-                  </View>
-                ) : null}
               </View>
               <Text numberOfLines={1} className="mt-1 text-xs text-muted">
                 {subtitleOverride ??

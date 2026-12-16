@@ -1,6 +1,7 @@
 import React, { useEffect } from 'react';
 import { View } from 'react-native';
 import Animated, {
+  cancelAnimation,
   Easing,
   useAnimatedStyle,
   useSharedValue,
@@ -8,7 +9,11 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 
-const BAR_HEIGHTS = [9, 15, 12, 18] as const;
+export const EQUALIZER_BAR_COUNT = 4;
+export const EQUALIZER_BAR_WIDTH = 3;
+export const EQUALIZER_BAR_GAP = 2;
+export const EQUALIZER_HEIGHT = 20;
+const MIN_LEVEL = 0.3;
 
 function EqualizerBar({
   index,
@@ -21,43 +26,50 @@ function EqualizerBar({
   playing: boolean;
   color: string;
 }) {
-  const pulse = useSharedValue(0.45);
+  const level = useSharedValue(MIN_LEVEL);
   const random = useSharedValue(1);
 
   useEffect(() => {
     if (!playing) {
-      pulse.value = withTiming(0.35, { duration: 220 });
-      random.value = withTiming(1, { duration: 220 });
-      return;
+      cancelAnimation(level);
+      cancelAnimation(random);
+      level.value = withTiming(MIN_LEVEL, { duration: 220, easing: Easing.out(Easing.quad) });
+      random.value = withTiming(1, { duration: 220, easing: Easing.out(Easing.quad) });
+      return () => {
+        cancelAnimation(level);
+        cancelAnimation(random);
+      };
     }
-    pulse.value = withRepeat(
-      withTiming(1, { duration: 380 + index * 110, easing: Easing.inOut(Easing.quad) }),
+    level.value = withRepeat(
+      withTiming(1, { duration: 420 + index * 130, easing: Easing.inOut(Easing.quad) }),
       -1,
       true,
     );
-    random.value = 0.65 + Math.random() * 0.5;
+    random.value = 0.6 + Math.random() * 0.4;
     const timer = setInterval(() => {
-      random.value = withTiming(0.55 + Math.random() * 0.85, {
-        duration: 200 + Math.random() * 180,
+      random.value = withTiming(0.6 + Math.random() * 0.4, {
+        duration: 220 + Math.random() * 160,
         easing: Easing.inOut(Easing.quad),
       });
-    }, 240 + index * 70);
+    }, 260 + index * 80);
     return () => {
       clearInterval(timer);
+      cancelAnimation(level);
+      cancelAnimation(random);
     };
-  }, [playing, index, pulse, random]);
+  }, [playing, index, level, random]);
 
-  const barStyle = useAnimatedStyle(() => ({
-    transform: [{ scaleY: Math.min(1.5, Math.max(0.25, pulse.value * random.value)) }],
-  }));
+  const barStyle = useAnimatedStyle(() => {
+    const value = Math.min(1, Math.max(MIN_LEVEL, level.value * random.value));
+    return { height: height * value };
+  });
 
   return (
     <Animated.View
       style={[
         {
-          width: 3,
-          height,
-          borderRadius: 2,
+          width: EQUALIZER_BAR_WIDTH,
+          borderRadius: EQUALIZER_BAR_WIDTH / 2,
           backgroundColor: color,
         },
         barStyle,
@@ -69,26 +81,25 @@ function EqualizerBar({
 export function Equalizer({
   playing,
   color = '#C4B5FD',
-  scale = 1,
+  height = EQUALIZER_HEIGHT,
 }: {
   playing: boolean;
   color?: string;
-  scale?: number;
+  height?: number;
 }) {
   return (
     <View
-      className="flex-row items-center"
-      style={{ height: 18 * scale, gap: 2 * scale }}
+      pointerEvents="none"
+      style={{
+        height,
+        flexDirection: 'row',
+        alignItems: 'flex-end',
+        gap: EQUALIZER_BAR_GAP,
+      }}
       accessibilityLabel={playing ? 'Зараз відтворюється' : 'На паузі'}
     >
-      {BAR_HEIGHTS.map((height, index) => (
-        <EqualizerBar
-          key={index}
-          index={index}
-          height={height * scale}
-          playing={playing}
-          color={color}
-        />
+      {Array.from({ length: EQUALIZER_BAR_COUNT }, (_, index) => (
+        <EqualizerBar key={index} index={index} height={height} playing={playing} color={color} />
       ))}
     </View>
   );
