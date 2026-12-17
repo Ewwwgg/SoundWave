@@ -1,20 +1,22 @@
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { Image } from 'expo-image';
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Pressable,
-  ScrollView,
   Text,
   View,
   useWindowDimensions,
+  type LayoutChangeEvent,
+  type ScrollViewInstance,
 } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, {
   Extrapolation,
   interpolate,
   runOnJS,
+  useAnimatedScrollHandler,
   useAnimatedStyle,
   useSharedValue,
   withSpring,
@@ -22,15 +24,16 @@ import Animated, {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { DownloadButton } from '@/components/player/DownloadButton';
 import { FavoriteButton } from '@/components/player/FavoriteButton';
-import { GradientBackground } from '@/components/player/GradientBackground';
 import { KaraokeLyrics } from '@/components/player/KaraokeLyrics';
 import { ProgressSlider } from '@/components/player/ProgressSlider';
-import { useDominantColor } from '@/features/color/useDominantColor';
-import { getFullPlayerContentTop } from '@/features/player/fullPlayerLayout';
+import {
+  FULL_PLAYER_HEADER_HEIGHT,
+  getFullPlayerContentTop,
+} from '@/features/player/fullPlayerLayout';
 import { usePlayer } from '@/features/player/PlayerContext';
 import { computeCollapsedTop, usePlayerUI } from '@/features/player/PlayerUIContext';
 import { SEEK_STEP_SECONDS } from '@/features/player/playbackMath';
-import { getEpisodeExtras, getFallbackAccentForShow } from '@/data/episodeExtras';
+import { getEpisodeExtras } from '@/data/episodeExtras';
 
 function seekTick(): void {
   void Haptics.selectionAsync().catch(() => undefined);
@@ -55,22 +58,48 @@ export function FullPlayerContent({ onCollapse }: { onCollapse: () => void }) {
     playTrack,
     removeFromQueue,
   } = usePlayer();
-  const { sheetProgress } = usePlayerUI();
+  const { sheetProgress, contentScrollY, isExpanded } = usePlayerUI();
   const { height: windowHeight } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const collapsedTop = computeCollapsedTop(windowHeight, insets.bottom);
   const contentTop = getFullPlayerContentTop(insets.top);
   const startProgress = useSharedValue(0);
+  const scrollRef = useRef<ScrollViewInstance>(null);
+  const [headerHeight, setHeaderHeight] = useState(insets.top + FULL_PLAYER_HEADER_HEIGHT);
 
   const extras = current ? getEpisodeExtras(current.title) : undefined;
-  const fallbackAccent = current ? getFallbackAccentForShow(current.showTitle) : '#5B5BEB';
-  const dominantColor = useDominantColor(current?.coverUrl, fallbackAccent);
   const [karaokeOpen, setKaraokeOpen] = useState(false);
   const currentEpisodeId = current?.episodeId;
 
   useEffect(() => {
     setKaraokeOpen(false);
   }, [currentEpisodeId]);
+
+  const handleHeaderLayout = useCallback((event: LayoutChangeEvent) => {
+    setHeaderHeight(event.nativeEvent.layout.height);
+  }, []);
+
+  const resetScroll = useCallback(() => {
+    scrollRef.current?.scrollTo({ y: 0, animated: false });
+    contentScrollY.value = 0;
+  }, [contentScrollY]);
+
+  const handleCollapse = useCallback(() => {
+    resetScroll();
+    onCollapse();
+  }, [onCollapse, resetScroll]);
+
+  useEffect(() => {
+    if (!isExpanded) {
+      resetScroll();
+    }
+  }, [isExpanded, resetScroll]);
+
+  const scrollHandler = useAnimatedScrollHandler({
+    onScroll: (event) => {
+      contentScrollY.value = event.contentOffset.y;
+    },
+  });
 
   const downPan = useMemo(
     () =>
@@ -85,12 +114,12 @@ export function FullPlayerContent({ onCollapse }: { onCollapse: () => void }) {
         .onEnd((event) => {
           const shouldCollapse = event.velocityY > 700 || sheetProgress.value < 0.65;
           if (shouldCollapse) {
-            runOnJS(onCollapse)();
+            runOnJS(handleCollapse)();
           } else {
             sheetProgress.value = withSpring(1, { damping: 22, stiffness: 170 });
           }
         }),
-    [collapsedTop, onCollapse, sheetProgress, startProgress],
+    [collapsedTop, handleCollapse, sheetProgress, startProgress],
   );
 
   const handleToggle = useCallback(() => {
@@ -136,13 +165,16 @@ export function FullPlayerContent({ onCollapse }: { onCollapse: () => void }) {
 
   return (
     <View className="flex-1">
-      <GradientBackground color={dominantColor} />
       <GestureDetector gesture={downPan}>
-        <View className="px-5 pb-2" style={{ paddingTop: insets.top }}>
+        <View
+          className="px-5 pb-2"
+          style={{ paddingTop: insets.top }}
+          onLayout={handleHeaderLayout}
+        >
           <View className="mb-3 h-1.5 w-12 self-center rounded-full bg-white/25" />
           <View className="flex-row items-center justify-between">
             <Pressable
-              onPress={onCollapse}
+              onPress={handleCollapse}
               hitSlop={10}
               accessibilityRole="button"
               accessibilityLabel="Згорнути плеєр"
@@ -158,9 +190,15 @@ export function FullPlayerContent({ onCollapse }: { onCollapse: () => void }) {
         </View>
       </GestureDetector>
 
-      <ScrollView
-        style={{ position: 'absolute', left: 0, right: 0, top: contentTop, bottom: 0 }}
-        contentContainerStyle={{ paddingBottom: insets.bottom + 32 }}
+      <Animated.ScrollView
+        ref={scrollRef}
+        style={{ flex: 1 }}
+        contentContainerStyle={{
+          paddingTop: Math.max(0, contentTop - headerHeight),
+          paddingBottom: insets.bottom + 32,
+        }}
+        onScroll={scrollHandler}
+        scrollEventThrottle={16}
         showsVerticalScrollIndicator={false}
       >
         <Animated.View style={[progressBarStyle, { paddingHorizontal: 20 }]}>
@@ -343,7 +381,7 @@ export function FullPlayerContent({ onCollapse }: { onCollapse: () => void }) {
             )}
           </View>
         </Animated.View>
-      </ScrollView>
+      </Animated.ScrollView>
     </View>
   );
 }

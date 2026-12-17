@@ -10,6 +10,8 @@ export {
 
 type PlayerUIContextValue = {
   sheetProgress: SharedValue<number>;
+  /** Смещение прокрутки контента развёрнутого плеера (для параллакса винила). */
+  contentScrollY: SharedValue<number>;
   isExpanded: boolean;
   expand: () => void;
   collapse: () => void;
@@ -19,6 +21,7 @@ const PlayerUIContext = createContext<PlayerUIContextValue | null>(null);
 
 export function PlayerUIProvider({ children }: { children: React.ReactNode }) {
   const sheetProgress = useSharedValue(0);
+  const contentScrollY = useSharedValue(0);
   const [isExpanded, setIsExpanded] = useState(false);
 
   const expand = useCallback(() => {
@@ -40,8 +43,8 @@ export function PlayerUIProvider({ children }: { children: React.ReactNode }) {
   }, [sheetProgress]);
 
   const value = useMemo<PlayerUIContextValue>(
-    () => ({ sheetProgress, isExpanded, expand, collapse }),
-    [sheetProgress, isExpanded, expand, collapse],
+    () => ({ sheetProgress, contentScrollY, isExpanded, expand, collapse }),
+    [sheetProgress, contentScrollY, isExpanded, expand, collapse],
   );
 
   return <PlayerUIContext.Provider value={value}>{children}</PlayerUIContext.Provider>;

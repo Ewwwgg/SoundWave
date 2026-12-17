@@ -13,8 +13,18 @@ import Animated, {
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { FullPlayerContent } from '@/components/player/FullPlayerContent';
+import { GradientBackground } from '@/components/player/GradientBackground';
 import { VinylArtwork } from '@/components/player/VinylArtwork';
-import { getFullPlayerArtworkTop, PLAYER_ARTWORK_SIZE } from '@/features/player/fullPlayerLayout';
+import { getFallbackAccentForShow } from '@/data/episodeExtras';
+import { useDominantColor } from '@/features/color/useDominantColor';
+import {
+  getArtworkScrollOpacity,
+  getArtworkScrollProgress,
+  getArtworkScrollScale,
+  getArtworkScrollShift,
+  getFullPlayerArtworkTop,
+  PLAYER_ARTWORK_SIZE,
+} from '@/features/player/fullPlayerLayout';
 import { usePlayer } from '@/features/player/PlayerContext';
 import {
   computeCollapsedTop,
@@ -45,11 +55,13 @@ const styles = StyleSheet.create({
 
 export function PlayerSheet() {
   const { current, isPlaying, progress, togglePlayback } = usePlayer();
-  const { sheetProgress, isExpanded, expand, collapse } = usePlayerUI();
+  const { sheetProgress, contentScrollY, isExpanded, expand, collapse } = usePlayerUI();
   const { height: windowHeight, width: windowWidth } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const collapsedTop = computeCollapsedTop(windowHeight, insets.bottom);
   const startProgress = useSharedValue(0);
+  const fallbackAccent = current ? getFallbackAccentForShow(current.showTitle) : '#5B5BEB';
+  const dominantColor = useDominantColor(current?.coverUrl, fallbackAccent);
 
   const snapOpen = useCallback(() => {
     expand();
@@ -113,33 +125,43 @@ export function PlayerSheet() {
     ],
   }));
 
+  const gradientStyle = useAnimatedStyle(() => ({
+    opacity: interpolate(sheetProgress.value, [0.3, 0.85], [0, 1], Extrapolation.CLAMP),
+  }));
+
   const expandedArtworkLeft = (windowWidth - ARTWORK_SIZE) / 2;
   const expandedArtworkTop = getFullPlayerArtworkTop(insets.top);
 
-  const artworkStyle = useAnimatedStyle(() => ({
-    left: interpolate(
+  const artworkStyle = useAnimatedStyle(() => {
+    // Прокрутка контента уводит винил «на задний план», как в YouTube Music:
+    // контент едет поверх него, а сам он медленно поднимается, уменьшается и гаснет.
+    const scrollProgress = getArtworkScrollProgress(contentScrollY.value);
+    const sheetScale = interpolate(
       sheetProgress.value,
       [0, 1],
-      [COLLAPSED_ARTWORK_LEFT, expandedArtworkLeft],
+      [COLLAPSED_ARTWORK_SCALE, 1],
       Extrapolation.CLAMP,
-    ),
-    top: interpolate(
-      sheetProgress.value,
-      [0, 1],
-      [COLLAPSED_ARTWORK_TOP, expandedArtworkTop],
-      Extrapolation.CLAMP,
-    ),
-    transform: [
-      {
-        scale: interpolate(
-          sheetProgress.value,
-          [0, 1],
-          [COLLAPSED_ARTWORK_SCALE, 1],
-          Extrapolation.CLAMP,
-        ),
-      },
-    ],
-  }));
+    );
+    return {
+      left: interpolate(
+        sheetProgress.value,
+        [0, 1],
+        [COLLAPSED_ARTWORK_LEFT, expandedArtworkLeft],
+        Extrapolation.CLAMP,
+      ),
+      top: interpolate(
+        sheetProgress.value,
+        [0, 1],
+        [COLLAPSED_ARTWORK_TOP, expandedArtworkTop],
+        Extrapolation.CLAMP,
+      ),
+      opacity: getArtworkScrollOpacity(scrollProgress),
+      transform: [
+        { translateY: getArtworkScrollShift(scrollProgress) },
+        { scale: sheetScale * getArtworkScrollScale(scrollProgress) },
+      ],
+    };
+  });
 
   if (!current) {
     return null;
@@ -214,11 +236,8 @@ export function PlayerSheet() {
         </GestureDetector>
       </Animated.View>
 
-      <Animated.View
-        style={[StyleSheet.absoluteFill, contentStyle]}
-        pointerEvents={isExpanded ? 'auto' : 'none'}
-      >
-        <FullPlayerContent onCollapse={snapClose} />
+      <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, gradientStyle]}>
+        <GradientBackground color={dominantColor} />
       </Animated.View>
 
       <Animated.View pointerEvents="none" style={[styles.artwork, artworkStyle]}>
@@ -227,6 +246,13 @@ export function PlayerSheet() {
           size={ARTWORK_SIZE}
           isPlaying={isPlaying && isExpanded}
         />
+      </Animated.View>
+
+      <Animated.View
+        style={[StyleSheet.absoluteFill, contentStyle]}
+        pointerEvents={isExpanded ? 'auto' : 'none'}
+      >
+        <FullPlayerContent onCollapse={snapClose} />
       </Animated.View>
     </Animated.View>
   );

@@ -1,7 +1,13 @@
 /// <reference types="jest" />
 import {
+  FULL_PLAYER_ARTWORK_HIDE_DISTANCE,
+  FULL_PLAYER_ARTWORK_MIN_SCALE,
   FULL_PLAYER_ARTWORK_TOP_OFFSET,
   FULL_PLAYER_CONTENT_GAP,
+  getArtworkScrollOpacity,
+  getArtworkScrollProgress,
+  getArtworkScrollScale,
+  getArtworkScrollShift,
   getFullPlayerArtworkBottom,
   getFullPlayerArtworkTop,
   getFullPlayerContentTop,
@@ -29,5 +35,42 @@ describe('fullPlayerLayout', () => {
       const artworkBottom = getFullPlayerArtworkBottom(insetsTop);
       expect(getFullPlayerContentTop(insetsTop) - artworkBottom).toBe(FULL_PLAYER_CONTENT_GAP);
     }
+  });
+});
+
+describe('artwork scroll retreat (YouTube Music style)', () => {
+  it('не зсуває та не гасить винил без прокрутки', () => {
+    const progress = getArtworkScrollProgress(0);
+    expect(progress).toBe(0);
+    expect(getArtworkScrollShift(progress)).toBeCloseTo(0);
+    expect(getArtworkScrollScale(progress)).toBe(1);
+    expect(getArtworkScrollOpacity(progress)).toBe(1);
+  });
+
+  it('приховує винил у фон після повної дистанції прокрутки', () => {
+    const progress = getArtworkScrollProgress(FULL_PLAYER_ARTWORK_HIDE_DISTANCE);
+    expect(progress).toBe(1);
+    expect(getArtworkScrollOpacity(progress)).toBe(0);
+    expect(getArtworkScrollScale(progress)).toBe(FULL_PLAYER_ARTWORK_MIN_SCALE);
+    expect(getArtworkScrollShift(progress)).toBeLessThan(0);
+  });
+
+  it('клемпить прогрес за межами дистанції прокрутки', () => {
+    expect(getArtworkScrollProgress(-50)).toBe(0);
+    expect(getArtworkScrollProgress(FULL_PLAYER_ARTWORK_HIDE_DISTANCE * 2)).toBe(1);
+  });
+
+  it('піднімає винил повільніше за контент (паралакс)', () => {
+    const scroll = FULL_PLAYER_ARTWORK_HIDE_DISTANCE / 2;
+    const progress = getArtworkScrollProgress(scroll);
+    expect(Math.abs(getArtworkScrollShift(progress))).toBeLessThan(scroll);
+  });
+
+  it('не гасить винил на початку прокрутки й плавно зникає в кінці', () => {
+    const early = getArtworkScrollProgress(FULL_PLAYER_ARTWORK_HIDE_DISTANCE * 0.3);
+    const late = getArtworkScrollProgress(FULL_PLAYER_ARTWORK_HIDE_DISTANCE * 0.9);
+    expect(getArtworkScrollOpacity(early)).toBe(1);
+    expect(getArtworkScrollOpacity(late)).toBeGreaterThan(0);
+    expect(getArtworkScrollOpacity(late)).toBeLessThan(1);
   });
 });
