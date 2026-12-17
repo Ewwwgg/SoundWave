@@ -314,34 +314,6 @@ npx expo start
 - [ ] Запишіть коротке відео (10–20 с): старт випуску → міні-плеєр → свайп-розгортання → вініл → свайп у чергу.
 - [ ] Додайте файли в `docs/screenshots/` і вставте посилання в розділ «Скріншоти та відео» цього README.
 
-## Git
-
-Історія комітів (формат `feat:` / `fix:` / `style:`):
-- `feat: init SoundWave repo with requirements and journal`
-- `feat: configure Expo SDK 58 with Expo Router, NativeWind and strict TypeScript`
-- `feat: add Convex schema, catalog queries, favorites and seed data`
-- `feat: implement global audio player, queue and data hooks`
-- `feat: build mini player sheet, full player, vinyl rotation, equalizer and swipe-to-queue`
-- `feat: add home, search, show and library screens with tabs`
-- `feat: add unit tests for player and queue logic`
-- `feat: add offline downloads, karaoke timecodes and dominant color gradient`
-- `feat: add README, phone checklist and final requirements status`
-- `feat: add Convex Auth email/password, form validation and light/dark themes`
-- `feat: add tests for auth validation and theme palettes`
-- `feat: document auth, validation and themes in README and requirements`
-- `fix: update repository link and final requirements status`
-- `fix: keep mini player artwork inside its 44px slot`
-- `fix: show sign-in errors in form without LogBox`
-- `fix: render circular vinyl disc with grooves and center hole`
-- `fix: make search show grid fill available width`
-- `fix: place equalizer next to active episode title`
-- `fix: document iPhone visual fixes in journal and requirements`
-
-Секрети (`.env.local`, `.convex/`) у репозиторій не потрапляють — перевірено `.gitignore`. Віддалений репозиторій: **https://github.com/Ewwwgg/SoundWave** (приватний), гілка `main`.
-
-## Ліцензія
-
-Навчальний проєкт (0BSD / вільне використання в межах курсу).
 
 
 
