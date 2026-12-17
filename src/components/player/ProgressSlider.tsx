@@ -183,8 +183,8 @@ export function ProgressSlider({
       </GestureDetector>
       {showTimes ? (
         <View className="-mt-1 flex-row justify-between">
-          <Text className="text-xs text-muted">{formatTime(displayTime)}</Text>
-          <Text className="text-xs text-muted">{formatTime(duration)}</Text>
+          <Text className="text-xs text-white/70">{formatTime(displayTime)}</Text>
+          <Text className="text-xs text-white/70">{formatTime(duration)}</Text>
         </View>
       ) : null}
     </View>

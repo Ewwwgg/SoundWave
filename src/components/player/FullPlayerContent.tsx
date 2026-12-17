@@ -270,7 +270,8 @@ export function FullPlayerContent({ onCollapse }: { onCollapse: () => void }) {
               onPress={handleToggle}
               accessibilityRole="button"
               accessibilityLabel={isPlaying ? 'Пауза' : 'Відтворити'}
-              className="h-[72px] w-[72px] items-center justify-center rounded-full bg-ink active:opacity-80"
+              className="h-[72px] w-[72px] items-center justify-center rounded-full active:opacity-80"
+              style={{ backgroundColor: '#F5F3FF' }}
             >
               {showSpinner ? (
                 <ActivityIndicator color="#0B0B12" />
