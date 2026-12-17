@@ -14,6 +14,7 @@ import Animated, {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { FullPlayerContent } from '@/components/player/FullPlayerContent';
 import { VinylArtwork } from '@/components/player/VinylArtwork';
+import { getFullPlayerArtworkTop, PLAYER_ARTWORK_SIZE } from '@/features/player/fullPlayerLayout';
 import { usePlayer } from '@/features/player/PlayerContext';
 import {
   computeCollapsedTop,
@@ -24,7 +25,7 @@ import {
 } from '@/features/player/miniPlayerLayout';
 import { usePlayerUI } from '@/features/player/PlayerUIContext';
 
-const ARTWORK_SIZE = 280;
+const ARTWORK_SIZE = PLAYER_ARTWORK_SIZE;
 
 // Обложка всегда рисуется в фрейме ARTWORK_SIZE×ARTWORK_SIZE и масштабируется
 // вокруг своего центра. Поэтому координаты свёрнутого слота считаем от центра
@@ -113,7 +114,7 @@ export function PlayerSheet() {
   }));
 
   const expandedArtworkLeft = (windowWidth - ARTWORK_SIZE) / 2;
-  const expandedArtworkTop = insets.top + 62;
+  const expandedArtworkTop = getFullPlayerArtworkTop(insets.top);
 
   const artworkStyle = useAnimatedStyle(() => ({
     left: interpolate(

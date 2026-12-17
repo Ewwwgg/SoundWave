@@ -26,6 +26,7 @@ import { GradientBackground } from '@/components/player/GradientBackground';
 import { KaraokeLyrics } from '@/components/player/KaraokeLyrics';
 import { ProgressSlider } from '@/components/player/ProgressSlider';
 import { useDominantColor } from '@/features/color/useDominantColor';
+import { getFullPlayerContentTop } from '@/features/player/fullPlayerLayout';
 import { usePlayer } from '@/features/player/PlayerContext';
 import { computeCollapsedTop, usePlayerUI } from '@/features/player/PlayerUIContext';
 import { SEEK_STEP_SECONDS } from '@/features/player/playbackMath';
@@ -58,6 +59,7 @@ export function FullPlayerContent({ onCollapse }: { onCollapse: () => void }) {
   const { height: windowHeight } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const collapsedTop = computeCollapsedTop(windowHeight, insets.bottom);
+  const contentTop = getFullPlayerContentTop(insets.top);
   const startProgress = useSharedValue(0);
 
   const extras = current ? getEpisodeExtras(current.title) : undefined;
@@ -133,10 +135,10 @@ export function FullPlayerContent({ onCollapse }: { onCollapse: () => void }) {
   const showSpinner = isBuffering || !isLoaded;
 
   return (
-    <View className="flex-1" style={{ paddingTop: insets.top }}>
+    <View className="flex-1">
       <GradientBackground color={dominantColor} />
       <GestureDetector gesture={downPan}>
-        <View className="px-5 pb-2">
+        <View className="px-5 pb-2" style={{ paddingTop: insets.top }}>
           <View className="mb-3 h-1.5 w-12 self-center rounded-full bg-white/25" />
           <View className="flex-row items-center justify-between">
             <Pressable
@@ -157,12 +159,10 @@ export function FullPlayerContent({ onCollapse }: { onCollapse: () => void }) {
       </GestureDetector>
 
       <ScrollView
-        className="flex-1"
+        style={{ position: 'absolute', left: 0, right: 0, top: contentTop, bottom: 0 }}
         contentContainerStyle={{ paddingBottom: insets.bottom + 32 }}
         showsVerticalScrollIndicator={false}
       >
-        <View style={{ height: 306 }} />
-
         <Animated.View style={[progressBarStyle, { paddingHorizontal: 20 }]}>
           <View className="flex-row items-center justify-between">
             <View className="flex-1 pr-3">
