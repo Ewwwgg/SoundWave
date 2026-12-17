@@ -1,6 +1,7 @@
 /// <reference types="jest" />
 import {
   FULL_PLAYER_ARTWORK_HIDE_DISTANCE,
+  FULL_PLAYER_ARTWORK_MIN_OPACITY,
   FULL_PLAYER_ARTWORK_MIN_SCALE,
   FULL_PLAYER_ARTWORK_TOP_OFFSET,
   FULL_PLAYER_CONTENT_GAP,
@@ -47,10 +48,11 @@ describe('artwork scroll retreat (YouTube Music style)', () => {
     expect(getArtworkScrollOpacity(progress)).toBe(1);
   });
 
-  it('приховує винил у фон після повної дистанції прокрутки', () => {
+  it('ховає винил у фон після повної дистанції прокрутки, але не прибирає його зовсім', () => {
     const progress = getArtworkScrollProgress(FULL_PLAYER_ARTWORK_HIDE_DISTANCE);
     expect(progress).toBe(1);
-    expect(getArtworkScrollOpacity(progress)).toBe(0);
+    expect(getArtworkScrollOpacity(progress)).toBe(FULL_PLAYER_ARTWORK_MIN_OPACITY);
+    expect(getArtworkScrollOpacity(progress)).toBeGreaterThan(0.5);
     expect(getArtworkScrollScale(progress)).toBe(FULL_PLAYER_ARTWORK_MIN_SCALE);
     expect(getArtworkScrollShift(progress)).toBeLessThan(0);
   });
@@ -66,11 +68,12 @@ describe('artwork scroll retreat (YouTube Music style)', () => {
     expect(Math.abs(getArtworkScrollShift(progress))).toBeLessThan(scroll);
   });
 
-  it('не гасить винил на початку прокрутки й плавно зникає в кінці', () => {
+  it('не гасить винил на початку прокрутки й плавно приглушує до мінімуму', () => {
     const early = getArtworkScrollProgress(FULL_PLAYER_ARTWORK_HIDE_DISTANCE * 0.3);
     const late = getArtworkScrollProgress(FULL_PLAYER_ARTWORK_HIDE_DISTANCE * 0.9);
-    expect(getArtworkScrollOpacity(early)).toBe(1);
-    expect(getArtworkScrollOpacity(late)).toBeGreaterThan(0);
-    expect(getArtworkScrollOpacity(late)).toBeLessThan(1);
+    expect(getArtworkScrollOpacity(early)).toBeGreaterThan(FULL_PLAYER_ARTWORK_MIN_OPACITY);
+    expect(getArtworkScrollOpacity(early)).toBeLessThan(1);
+    expect(getArtworkScrollOpacity(late)).toBeGreaterThanOrEqual(FULL_PLAYER_ARTWORK_MIN_OPACITY);
+    expect(getArtworkScrollOpacity(late)).toBeLessThan(getArtworkScrollOpacity(early));
   });
 });

@@ -30,10 +30,10 @@ export const FULL_PLAYER_ARTWORK_HIDE_DISTANCE = 120;
 export const FULL_PLAYER_ARTWORK_PARALLAX_RATIO = 0.33;
 /** Минимальный масштаб винила в конце прокрутки. */
 export const FULL_PLAYER_ARTWORK_MIN_SCALE = 0.72;
-/** Последняя доля дистанции, на которой винил растворяется в фоне. */
-export const FULL_PLAYER_ARTWORK_FADE_PORTION = 0.4;
+/** Минимальная прозрачность винила: уходит на задний план, но не исчезает. */
+export const FULL_PLAYER_ARTWORK_MIN_OPACITY = 0.85;
 
-/** Прогресс «ухода» винила в фон: 0 — на месте, 1 — полностью скрыт. */
+/** Прогресс «ухода» винила в фон: 0 — на месте, 1 — полностью в фоне. */
 export function getArtworkScrollProgress(scrollY: number): number {
   'worklet';
   return Math.min(1, Math.max(0, scrollY / FULL_PLAYER_ARTWORK_HIDE_DISTANCE));
@@ -50,12 +50,8 @@ export function getArtworkScrollScale(progress: number): number {
   return 1 - progress * (1 - FULL_PLAYER_ARTWORK_MIN_SCALE);
 }
 
-/** Винил гаснет только на последней части дистанции, сначала остаётся видимым. */
+/** Лёгкое приглушение по мере прокрутки: винил остаётся видимым, а не пропадает. */
 export function getArtworkScrollOpacity(progress: number): number {
   'worklet';
-  const visibleUntil = 1 - FULL_PLAYER_ARTWORK_FADE_PORTION;
-  if (progress <= visibleUntil) {
-    return 1;
-  }
-  return Math.min(1, Math.max(0, (1 - progress) / FULL_PLAYER_ARTWORK_FADE_PORTION));
+  return 1 - progress * (1 - FULL_PLAYER_ARTWORK_MIN_OPACITY);
 }
