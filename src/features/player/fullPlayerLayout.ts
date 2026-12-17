@@ -35,20 +35,24 @@ export const FULL_PLAYER_ARTWORK_FADE_PORTION = 0.4;
 
 /** Прогресс «ухода» винила в фон: 0 — на месте, 1 — полностью скрыт. */
 export function getArtworkScrollProgress(scrollY: number): number {
+  'worklet';
   return Math.min(1, Math.max(0, scrollY / FULL_PLAYER_ARTWORK_HIDE_DISTANCE));
 }
 
 /** Сдвиг вверх по мере прокрутки: медленнее контента, поэтому винил отстаёт. */
 export function getArtworkScrollShift(progress: number): number {
+  'worklet';
   return -progress * FULL_PLAYER_ARTWORK_HIDE_DISTANCE * FULL_PLAYER_ARTWORK_PARALLAX_RATIO;
 }
 
 export function getArtworkScrollScale(progress: number): number {
+  'worklet';
   return 1 - progress * (1 - FULL_PLAYER_ARTWORK_MIN_SCALE);
 }
 
 /** Винил гаснет только на последней части дистанции, сначала остаётся видимым. */
 export function getArtworkScrollOpacity(progress: number): number {
+  'worklet';
   const visibleUntil = 1 - FULL_PLAYER_ARTWORK_FADE_PORTION;
   if (progress <= visibleUntil) {
     return 1;
