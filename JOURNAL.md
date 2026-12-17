@@ -219,3 +219,17 @@
 - `npx expo export --platform ios` — успешно (Hermes 5.2 MB).
 - Коммиты: `fix: render circular vinyl disc with grooves and center hole`, `fix: make search show grid fill available width`, `fix: place equalizer next to active episode title`.
 
+
+## 17.12.2026 — Скриншоты с реального iPhone в README
+
+### Что сделано
+- Пять скриншотов из Expo Go на iPhone перенесены из корня проекта в `docs/screenshots/` с понятными именами: `home.jpg`, `search.jpg`, `player-vinyl.jpg`, `library-dark.jpg`, `library-light.jpg` (590×1280, JPG).
+- Раздел «Скріншоти та відео» в `README.md` заполнен таблицей с этими скриншотами и подписями (вместо заглушки); чек-лист раздела 18 обновлён (скриншоты и их вставка отмечены, короткое видео — опционально).
+- По скриншотам с устройства подтверждён внешний вид исправлений: круглая пластинка-вініл (тёмный ободок, дорожки, обложка внутри, отверстие по центру), круглая обложка 44px в мини-плеере и её слот без перекрытия текста, сетка «Поиска» на всю ширину с одинаковыми отступами, эквалайзер слева от названия активного выпуска, тёмная и светлая темы, вход в аккаунт.
+- `REQUIREMENTS.md`: K6 → DONE; BUG1 и VINYL/GRID/EQ отмечены DONE (визуальная часть подтверждена скриншотами); динамика вращения/паузы остаётся в A2.1/A2.2/A3.3 со статусом IPHONE.
+- Локальная ветка синхронизирована с правками README, сделанными пользователем на GitHub (`3aa29ac`: убраны секции Git history и License, ссылка репозитория без «private»).
+
+### Проверки
+- Код не менялся (только документация и изображения); перед коммитом в изменениях только `docs/screenshots/`, `README.md`, `REQUIREMENTS.md`, `JOURNAL.md`.
+- Коммит: `feat: add iPhone screenshots to README and requirements`.
+
